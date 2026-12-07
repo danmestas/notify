@@ -1,3 +1,5 @@
+<img src="docs/icon-192.png" alt="notify" width="72" height="72">
+
 # notify
 
 notify is a self-hosted notification and durable-communications engine, written in Go. You define workflows, send them events, and notify delivers through in-app, email, SMS, push and chat channels. It also hosts a subscriber inbox, conversations with agents, a reply loop for inbound email, and a blob store for the original mail. It runs on the [dagnats](https://github.com/danmestas/dagnats) workflow engine.
