@@ -458,6 +458,8 @@ func (c *Console) Routes() http.Handler {
 		"text/css; charset=utf-8", c.deps.DevMode))
 	r.Get(assetManifest["theme.js"], servePlainAsset("theme.js",
 		"application/javascript; charset=utf-8", c.deps.DevMode))
+	r.Get(assetManifest["favicon.png"], servePlainAsset("favicon.png",
+		"image/png", c.deps.DevMode))
 
 	r.Group(func(pr chi.Router) {
 		pr.Use(c.sessionMiddleware)

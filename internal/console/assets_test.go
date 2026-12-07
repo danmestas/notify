@@ -18,7 +18,7 @@ import (
 var hashSegmentRE = regexp.MustCompile(`/console/assets/[^.]+\.[0-9a-f]{12}\.[a-z]+$`)
 
 func TestAssetManifest_FingerprintedURLsContainHash(t *testing.T) {
-	for _, logical := range []string{"app.css", "datastar.js", "theme.js"} {
+	for _, logical := range []string{"app.css", "datastar.js", "theme.js", "favicon.png"} {
 		url := assetManifest[logical]
 		if url == "" {
 			t.Errorf("assetManifest[%q] is empty", logical)
@@ -49,7 +49,7 @@ func TestAssetManifest_DifferentContentProducesDifferentURLs(t *testing.T) {
 
 func TestAssetManifest_URLsAreStable(t *testing.T) {
 	// Calling assetURL twice must return the same value — no randomness.
-	for _, logical := range []string{"app.css", "datastar.js", "theme.js"} {
+	for _, logical := range []string{"app.css", "datastar.js", "theme.js", "favicon.png"} {
 		first := assetURL(logical)
 		second := assetURL(logical)
 		if first != second {
@@ -62,8 +62,9 @@ func TestAssetRoutes_HashedURLReturns200WithImmutableCache(t *testing.T) {
 	tc := newTestConsole(t)
 
 	for logical, contentType := range map[string]string{
-		"app.css":  "text/css",
-		"theme.js": "application/javascript",
+		"app.css":     "text/css",
+		"theme.js":    "application/javascript",
+		"favicon.png": "image/png",
 	} {
 		url := assetManifest[logical]
 		rr := tc.get(t, url, nil)
@@ -102,6 +103,7 @@ func TestAssetRoutes_BareUnversionedURLIsNotFound(t *testing.T) {
 		"/console/assets/app.css",
 		"/console/assets/datastar.js",
 		"/console/assets/theme.js",
+		"/console/assets/favicon.png",
 	} {
 		rr := httptest.NewRecorder()
 		req := httptest.NewRequest(http.MethodGet, bare, nil)

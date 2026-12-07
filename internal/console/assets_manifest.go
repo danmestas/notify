@@ -27,6 +27,7 @@ func buildAssetManifest() map[string]string {
 		"app.css":     "assets/app.css",
 		"datastar.js": "assets/datastar.js.gz", // gzip-on-disk; logical name is .js
 		"theme.js":    "assets/theme.js",
+		"favicon.png": "assets/favicon.png",
 	}
 	m := make(map[string]string, len(assets))
 	for logical, embedPath := range assets {

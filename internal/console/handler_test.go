@@ -29,6 +29,7 @@ var authExempt = map[string]bool{
 	"GET " + assetManifest["datastar.js"]: true,
 	"GET " + assetManifest["app.css"]:     true,
 	"GET " + assetManifest["theme.js"]:    true,
+	"GET " + assetManifest["favicon.png"]: true,
 }
 
 func TestRouteTable_EverythingBehindAuthExceptLoginAndAssets(t *testing.T) {

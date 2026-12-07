@@ -65,6 +65,7 @@ import "embed"
 //go:embed assets/datastar.js.gz
 //go:embed assets/app.css
 //go:embed assets/theme.js
+//go:embed assets/favicon.png
 //go:embed assets/fonts/OFL-IoskeleyMono.txt
 var assetsFS embed.FS
 
