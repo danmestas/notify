@@ -59,7 +59,7 @@ func TestDashboard_RendersSeededKPIsAndNav(t *testing.T) {
 	// Activity, and Analytics all live. No dead links remain.
 	for _, want := range []string{
 		"console-sidebar",
-		">NOTIFY<", ">CHANNELS<", ">AGENTS<", ">SYSTEM<",
+		">DELIVER<", ">CONFIGURE<",
 		`href="/console/"`,
 		`href="/console/workflows"`,
 		`href="/console/activity"`,

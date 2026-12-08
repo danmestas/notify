@@ -174,3 +174,131 @@
     initDrawers();
   }
 })();
+
+/*
+ * Command palette (Cmd+K / Ctrl+K) and responsive mobile navigation drawer.
+ * Both are progressive enhancements over the server-rendered markup and
+ * Datastar fragment search endpoint (/console/api/fragments/search).
+ */
+(function () {
+  function initShellControls() {
+    var overlay = document.getElementById("cmdk-overlay");
+    var trigger = document.getElementById("cmdk-trigger");
+    var input = document.getElementById("cmdk-input");
+    var closeBtn = document.getElementById("cmdk-close");
+    var lastFocused = null;
+    var activeIndex = -1;
+
+    function cmdkItems() {
+      if (!overlay) return [];
+      return Array.prototype.slice.call(overlay.querySelectorAll(".cmdk-item"));
+    }
+
+    function setActive(idx) {
+      var items = cmdkItems();
+      for (var i = 0; i < items.length; i++) {
+        items[i].classList.toggle("is-selected", i === idx);
+      }
+      activeIndex = idx;
+      if (idx >= 0 && items[idx]) {
+        items[idx].scrollIntoView({ block: "nearest" });
+      }
+    }
+
+    function openCmdk() {
+      if (!overlay) return;
+      lastFocused = document.activeElement;
+      overlay.hidden = false;
+      activeIndex = 0;
+      setActive(0);
+      if (input) {
+        input.focus();
+        input.select();
+      }
+    }
+
+    function closeCmdk() {
+      if (!overlay || overlay.hidden) return;
+      overlay.hidden = true;
+      activeIndex = -1;
+      if (lastFocused && typeof lastFocused.focus === "function") {
+        try {
+          lastFocused.focus();
+        } catch (_) {}
+      }
+      lastFocused = null;
+    }
+
+    if (trigger) trigger.addEventListener("click", openCmdk);
+    if (closeBtn) closeBtn.addEventListener("click", closeCmdk);
+    if (overlay) {
+      overlay.addEventListener("click", function (evt) {
+        if (evt.target === overlay) closeCmdk();
+      });
+      overlay.addEventListener("keydown", function (evt) {
+        if (evt.key === "Escape") {
+          evt.preventDefault();
+          closeCmdk();
+          return;
+        }
+        var items = cmdkItems();
+        if (!items.length) return;
+        if (evt.key === "ArrowDown") {
+          evt.preventDefault();
+          setActive((activeIndex + 1) % items.length);
+        } else if (evt.key === "ArrowUp") {
+          evt.preventDefault();
+          setActive((activeIndex - 1 + items.length) % items.length);
+        } else if (evt.key === "Enter" && activeIndex >= 0 && items[activeIndex]) {
+          evt.preventDefault();
+          items[activeIndex].click();
+        }
+      });
+      // Reset keyboard selection whenever Datastar patches #cmdk-results.
+      var resObserver = new MutationObserver(function () {
+        if (!overlay.hidden) setActive(0);
+      });
+      resObserver.observe(overlay, { childList: true, subtree: true });
+    }
+
+    // Mobile drawer toggle
+    var navToggle = document.getElementById("mobile-nav-toggle");
+    var navClose = document.getElementById("mobile-nav-close");
+    var navBackdrop = document.getElementById("mobile-nav-backdrop");
+
+    function setMobileNav(open) {
+      document.body.classList.toggle("is-mobile-nav-open", open);
+      if (navToggle) navToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (navBackdrop) navBackdrop.hidden = !open;
+    }
+
+    if (navToggle) {
+      navToggle.addEventListener("click", function () {
+        setMobileNav(!document.body.classList.contains("is-mobile-nav-open"));
+      });
+    }
+    if (navClose) navClose.addEventListener("click", function () { setMobileNav(false); });
+    if (navBackdrop) navBackdrop.addEventListener("click", function () { setMobileNav(false); });
+
+    document.addEventListener("keydown", function (evt) {
+      if ((evt.metaKey || evt.ctrlKey) && evt.key.toLowerCase() === "k") {
+        evt.preventDefault();
+        if (overlay && !overlay.hidden) {
+          closeCmdk();
+        } else {
+          openCmdk();
+        }
+      } else if (evt.key === "Escape") {
+        if (document.body.classList.contains("is-mobile-nav-open")) {
+          setMobileNav(false);
+        }
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initShellControls);
+  } else {
+    initShellControls();
+  }
+})();

@@ -475,6 +475,7 @@ func (c *Console) Routes() http.Handler {
 		pr.Get("/console", c.serveDashboard)
 		pr.Get("/console/", c.serveDashboard)
 		pr.Post("/console/logout", c.serveLogout)
+		pr.Get("/console/api/fragments/search", c.serveFragmentSearch)
 		pr.Get("/console/api/fragments/dashboard-kpis", c.serveFragmentDashboardKPIs)
 		pr.Get("/console/workflows", c.serveWorkflowsList)
 		pr.Get("/console/api/fragments/workflows-list", c.serveFragmentWorkflowsList)

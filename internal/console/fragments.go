@@ -91,6 +91,8 @@ type fragmentEnvelope struct {
 	// form data-on:click sets this signal before calling @get so the
 	// server can render the correct confirm row in the patched tbody.
 	WFConfirmDelete string `json:"wfConfirmDelete,omitempty"`
+	// CmdkQuery is the global Cmd+K command palette search input.
+	CmdkQuery string `json:"cmdkQuery,omitempty"`
 }
 
 // mergeFragmentParams merges the request's URL query with the Datastar
@@ -211,6 +213,8 @@ func envelopeToQuery(env fragmentEnvelope, key string) (string, string) {
 	// fragment endpoint maps it back to the confirmDelete URL query key.
 	case "wfConfirmDelete":
 		return "confirmDelete", env.WFConfirmDelete
+	case "cmdkQuery":
+		return "q", env.CmdkQuery
 	}
 	return "", ""
 }

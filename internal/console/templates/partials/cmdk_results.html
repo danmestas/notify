@@ -1,0 +1,22 @@
+{{define "cmdk-results"}}
+<div id="cmdk-results" class="cmdk-results" role="listbox" aria-label="Search results">
+  {{if .Empty}}
+  <p class="cmdk-empty">No matches for "{{.Query}}".</p>
+  {{else}}
+  {{range .Groups}}
+  <div class="cmdk-group">
+    <p class="cmdk-group-label">{{.Title}}</p>
+    {{range .Items}}
+    <a href="{{href .Href}}" class="cmdk-item" role="option">
+      <span class="cmdk-item-main">
+        <span class="cmdk-item-label">{{.Label}}</span>
+        {{if .Sub}}<span class="cmdk-item-sub">{{.Sub}}</span>{{end}}
+      </span>
+      <span class="cmdk-item-badge">{{.Category}}</span>
+    </a>
+    {{end}}
+  </div>
+  {{end}}
+  {{end}}
+</div>
+{{end}}

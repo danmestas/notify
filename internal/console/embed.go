@@ -111,6 +111,7 @@ var uiIconFS embed.FS
 //go:embed templates/partials/page_header.html
 //go:embed templates/partials/empty_state.html
 //go:embed templates/partials/toast.html
+//go:embed templates/partials/cmdk_results.html
 //go:embed templates/partials/dashboard_kpis.html
 //go:embed templates/partials/workflows_list.html
 //go:embed templates/partials/ai_builder_canvas.html
