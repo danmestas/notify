@@ -227,3 +227,33 @@ func TestClient_Send_ReplyToEmpty_OmittedFromWire(t *testing.T) {
 		t.Errorf("reply_to unexpectedly present in body: %s", got.body)
 	}
 }
+
+func TestClient_Send_Headers(t *testing.T) {
+	srv, got := stubServer(t, http.StatusOK, `{"id":"re_hdr"}`)
+	c := &Client{APIKey: "k", From: "a@b.com", BaseURL: srv.URL}
+	if _, err := c.Send(context.Background(), providers.EmailMessage{
+		To:   "x@y.com",
+		Text: "body",
+		Headers: map[string]string{
+			"In-Reply-To": "<root@zeitforge.app>",
+			"List-Id":     "<quarry.zeitforge.app>",
+			"From":        "spoof@example.com",
+		},
+	}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(got.body), &payload); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	hdrs, ok := payload["headers"].(map[string]any)
+	if !ok {
+		t.Fatalf("headers missing from wire body: %s", got.body)
+	}
+	if hdrs["In-Reply-To"] != "<root@zeitforge.app>" || hdrs["List-Id"] != "<quarry.zeitforge.app>" {
+		t.Errorf("headers = %v", hdrs)
+	}
+	if _, reserved := hdrs["From"]; reserved {
+		t.Errorf("reserved From header leaked: %v", hdrs)
+	}
+}

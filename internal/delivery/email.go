@@ -344,14 +344,23 @@ func (h *EmailHandler) HandleEmail(ctx context.Context, t engine.TaskPayload) (j
 		}
 	}
 
-	if _, err := provider.Send(ctx, providers.EmailMessage{
-		From:    effectiveFrom,
-		To:      to,
-		Subject: subject,
-		Text:    msgText,
-		HTML:    msgHTML,
-		ReplyTo: replyTo,
+	var headers map[string]string
+	if len(env.Step.HeaderTemplates) > 0 {
+		rendered := make(map[string]string, len(env.Step.HeaderTemplates))
+		for k, tmpl := range env.Step.HeaderTemplates {
+			rendered[k] = template.RenderAs(template.Plain, tmpl, data, translate)
+		}
+		headers = providers.SanitizeHeaders(rendered)
+	}
 
+	if _, err := provider.Send(ctx, providers.EmailMessage{
+		From:        effectiveFrom,
+		To:          to,
+		Subject:     subject,
+		Text:        msgText,
+		HTML:        msgHTML,
+		ReplyTo:     replyTo,
+		Headers:     headers,
 		Attachments: attachments,
 	}); err != nil {
 		if armed {

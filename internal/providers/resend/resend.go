@@ -41,12 +41,13 @@ type Client struct {
 // reply_to is a []string per the Resend v2 schema (accepts string or []string;
 // []string is forward-compatible with multi-address Reply-To).
 type emailPayload struct {
-	From    string   `json:"from"`
-	To      string   `json:"to"`
-	Subject string   `json:"subject"`
-	HTML    string   `json:"html"`
-	Text    string   `json:"text"`
-	ReplyTo []string `json:"reply_to,omitempty"`
+	From    string            `json:"from"`
+	To      string            `json:"to"`
+	Subject string            `json:"subject"`
+	HTML    string            `json:"html"`
+	Text    string            `json:"text"`
+	ReplyTo []string          `json:"reply_to,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
 	// Attachments carry base64 content.
 	Attachments []attachmentPayload `json:"attachments,omitempty"`
 }
@@ -92,6 +93,9 @@ func (c *Client) Send(ctx context.Context, msg providers.EmailMessage) (provider
 	}
 	if msg.ReplyTo != "" {
 		p.ReplyTo = []string{msg.ReplyTo}
+	}
+	if headers := providers.SanitizeHeaders(msg.Headers); len(headers) > 0 {
+		p.Headers = headers
 	}
 	for _, a := range msg.Attachments {
 		p.Attachments = append(p.Attachments, attachmentPayload{

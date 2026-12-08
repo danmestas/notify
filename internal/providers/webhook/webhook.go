@@ -58,12 +58,13 @@ type EmailClient struct {
 
 // emailPayload is the wire JSON shape posted by EmailClient.
 type emailPayload struct {
-	From    string `json:"from"`
-	To      string `json:"to"`
-	Subject string `json:"subject"`
-	Text    string `json:"text"`
-	HTML    string `json:"html"`
-	ReplyTo string `json:"reply_to,omitempty"`
+	From    string            `json:"from"`
+	To      string            `json:"to"`
+	Subject string            `json:"subject"`
+	Text    string            `json:"text"`
+	HTML    string            `json:"html"`
+	ReplyTo string            `json:"reply_to,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 // Send POSTs msg as JSON to the configured URL.
@@ -81,6 +82,7 @@ func (c *EmailClient) Send(ctx context.Context, msg providers.EmailMessage) (pro
 		Text:    msg.Text,
 		HTML:    msg.HTML,
 		ReplyTo: msg.ReplyTo,
+		Headers: providers.SanitizeHeaders(msg.Headers),
 	}, "email-webhook")
 }
 

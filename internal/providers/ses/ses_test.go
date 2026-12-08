@@ -284,3 +284,36 @@ func TestClient_Send_ReplyToEmpty_OmittedFromWire(t *testing.T) {
 		t.Errorf("ReplyToAddresses unexpectedly present in body: %s", got.body)
 	}
 }
+
+func TestClient_Send_Headers(t *testing.T) {
+	srv, got := stubServer(t, http.StatusOK, `{"MessageId":"ses_hdr"}`)
+	c := &Client{
+		AccessKeyID: "k", SecretAccessKey: "s",
+		Region: "us-east-1", From: "a@b.com",
+		BaseURL: srv.URL, now: fixedClock(),
+	}
+	if _, err := c.Send(context.Background(), providers.EmailMessage{
+		To:   "x@y.com",
+		Text: "body",
+		Headers: map[string]string{
+			"List-Id":     "<quarry.zeitforge.app>",
+			"In-Reply-To": "<root@zeitforge.app>",
+		},
+	}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	var payload struct {
+		Content struct {
+			Simple struct {
+				Headers []sesHeader `json:"Headers"`
+			} `json:"Simple"`
+		} `json:"Content"`
+	}
+	if err := json.Unmarshal([]byte(got.body), &payload); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	hdrs := payload.Content.Simple.Headers
+	if len(hdrs) != 2 || hdrs[0].Name != "In-Reply-To" || hdrs[1].Name != "List-Id" {
+		t.Errorf("SES Headers = %+v", hdrs)
+	}
+}

@@ -113,6 +113,28 @@ func TestEmailClient_Send_Wire(t *testing.T) {
 			t.Errorf("body[%q] = %v, want %q", k, payload[k], want)
 		}
 	}
+	if _, present := payload["headers"]; present {
+		t.Errorf("headers unexpectedly present when empty: %v", payload["headers"])
+	}
+}
+
+func TestEmailClient_Send_Headers(t *testing.T) {
+	srv, got := stubServer(t, http.StatusOK, `{"id":"wh-hdr-1"}`)
+	c := &EmailClient{URL: srv.URL + "/hook", HTTPClient: &http.Client{}}
+	if _, err := c.Send(context.Background(), providers.EmailMessage{
+		From: "from@example.com", To: "to@example.com", Subject: "hi", Text: "body",
+		Headers: map[string]string{"List-Id": "<quarry.zeitforge.app>"},
+	}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	var payload map[string]any
+	if err := json.Unmarshal([]byte(got.body), &payload); err != nil {
+		t.Fatalf("unmarshal: %v", err)
+	}
+	hdrs, ok := payload["headers"].(map[string]any)
+	if !ok || hdrs["List-Id"] != "<quarry.zeitforge.app>" {
+		t.Errorf("headers = %v (raw: %s)", payload["headers"], got.body)
+	}
 }
 
 func TestEmailClient_Send_HMACSigned(t *testing.T) {
