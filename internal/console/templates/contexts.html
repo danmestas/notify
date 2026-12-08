@@ -58,7 +58,7 @@
   </div>
 
   {{/* Main table */}}
-  <div data-on-load="@get('{{base}}/console/api/fragments/contexts-list')">
+  <div data-init="@get('{{base}}/console/api/fragments/contexts-list')">
     {{template "contexts-tbody" $page.Fragment}}
   </div>
 </section>

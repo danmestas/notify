@@ -53,20 +53,22 @@ import "embed"
 // assetsFS holds the vendored browser assets. datastar.js.gz is the
 // upstream Datastar ES-module bundle (see assets/README.md for the pinned
 // version and refresh procedure), served with Content-Encoding: gzip.
-// app.css is small enough to ship uncompressed.
-//
-// The brand wordmark face (IoskeleyMono, vendored from dagnats so notify's mark
-// sits in the same family look) is NOT listed here: it is bundled as a base64
-// data URI inside app.css, so the browser fetches no font over the wire and the
-// stylesheet carries its own face. assets/fonts/ holds the source woff2 for
-// regeneration plus its SIL OFL 1.1 licence, which is embedded below because
-// the OFL requires the licence to travel with the software.
+// IBM Plex Sans (400/500/600) and IBM Plex Mono (400/500) are vendored as
+// fingerprinted woff2 assets so the browser makes zero outbound requests at
+// runtime; OFL-IBMPlex.txt is embedded alongside them per the SIL OFL 1.1
+// license.
 //
 //go:embed assets/datastar.js.gz
 //go:embed assets/app.css
 //go:embed assets/theme.js
 //go:embed assets/favicon.png
-//go:embed assets/fonts/OFL-IoskeleyMono.txt
+//go:embed assets/favicon.svg
+//go:embed assets/fonts/ibm-plex-sans-latin-400.woff2
+//go:embed assets/fonts/ibm-plex-sans-latin-500.woff2
+//go:embed assets/fonts/ibm-plex-sans-latin-600.woff2
+//go:embed assets/fonts/ibm-plex-mono-latin-400.woff2
+//go:embed assets/fonts/ibm-plex-mono-latin-500.woff2
+//go:embed assets/fonts/OFL-IBMPlex.txt
 var assetsFS embed.FS
 
 // iconFS holds the vendored, single-path brand SVGs for the provider catalog

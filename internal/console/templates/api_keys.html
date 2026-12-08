@@ -22,7 +22,7 @@
     <div class="console-secret-reveal">
       <code class="console-secret-value">{{$page.Env.Identifier}}</code>
       <button type="button" class="btn btn-outline btn-sm"
-              data-on:click="navigator.clipboard.writeText('{{$page.Env.Identifier | jsEscape}}')">Copy</button>
+              data-on:click="navigator.clipboard.writeText({{$page.Env.Identifier | jsEscape}})">Copy</button>
     </div>
   </div>
 
@@ -68,7 +68,7 @@
     <div class="console-secret-reveal">
       <code class="console-secret-value">{{if $page.APIURL}}{{$page.APIURL}}{{else}}http://localhost:3000{{end}}</code>
       <button type="button" class="btn btn-outline btn-sm"
-              data-on:click="navigator.clipboard.writeText('{{if $page.APIURL}}{{$page.APIURL | jsEscape}}{{else}}http://localhost:3000{{end}}')">Copy</button>
+              data-on:click="navigator.clipboard.writeText({{if $page.APIURL}}{{$page.APIURL | jsEscape}}{{else}}'http://localhost:3000'{{end}})">Copy</button>
     </div>
   </div>
 

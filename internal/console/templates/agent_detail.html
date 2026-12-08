@@ -117,7 +117,7 @@
       </form>
       {{end}}
       {{if $page.Receiver.Keys}}
-      <table class="console-table" id="receiver-keys-table">
+      <table class="console-table" id="receiver-keys-table" data-signals="{confirmRevokeKey: ''}">
         <thead><tr><th>Name</th><th>Created</th><th>Last used</th><th>Status</th><th>Actions</th></tr></thead>
         <tbody>
           {{range $page.Receiver.Keys}}
@@ -127,9 +127,16 @@
             <td class="console-muted">{{if .LastUsedAt}}{{.LastUsedAt}}{{else}}never{{end}}</td>
             <td>{{if .Revoked}}<span class="chip chip-default">revoked</span>{{else}}<span class="chip chip-success">active</span>{{end}}</td>
             <td>{{if and (not .Revoked) (not $page.ReadOnly)}}
-              <form method="POST" action="{{base}}/console/agents/{{$page.Agent.Identifier}}/receiver-keys/{{.ID}}/revoke" style="display:inline">
+              <button type="button" class="btn btn-outline btn-danger btn-sm"
+                      data-show="$confirmRevokeKey !== {{.ID | jsEscape}}"
+                      data-on:click="$confirmRevokeKey = {{.ID | jsEscape}}">Revoke</button>
+              <form method="POST" action="{{base}}/console/agents/{{$page.Agent.Identifier}}/receiver-keys/{{.ID}}/revoke"
+                    style="display:none"
+                    data-show="$confirmRevokeKey === {{.ID | jsEscape}}">
                 <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
-                <button type="submit" class="btn btn-outline btn-danger btn-sm">Revoke</button>
+                <span class="console-confirm-label">Revoke?</span>
+                <button type="button" class="btn btn-outline btn-sm" data-on:click="$confirmRevokeKey = ''">Cancel</button>
+                <button type="submit" class="btn btn-danger btn-sm">Confirm revoke</button>
               </form>{{end}}</td>
           </tr>
           {{end}}
@@ -228,7 +235,7 @@
       {{end}}
 
       {{if $page.Links}}
-      <div class="console-table-wrap">
+      <div class="console-table-wrap" data-signals="{confirmUnlinkChannel: ''}">
         <table class="console-table" aria-label="Linked channels">
           <thead>
             <tr>
@@ -253,7 +260,7 @@
                 <input type="text" class="console-input console-input-mono" readonly
                        aria-label="Inbound webhook URL for {{.Identifier}}"
                        value="{{.SetupURL}}"
-                       data-on-focus="evt.target.select()">
+                       data-on:focus="evt.target.select()">
                 <span class="form-hint">Register this URL with the provider (e.g. BotFather setWebhook).</span>
                 {{else}}
                 <span class="console-muted">—</span>
@@ -262,11 +269,17 @@
               <td class="console-muted">{{.ConnectedAt}}</td>
               {{if not $page.ReadOnly}}
               <td>
+                <button type="button" class="btn btn-outline btn-danger btn-sm"
+                        data-show="$confirmUnlinkChannel !== {{.IntegrationID | jsEscape}}"
+                        data-on:click="$confirmUnlinkChannel = {{.IntegrationID | jsEscape}}">Unlink</button>
                 <form method="POST"
                       action="{{base}}/console/agents/{{$page.Agent.Identifier}}/channels/{{.IntegrationID}}/unlink"
-                      style="display:inline">
+                      style="display:none"
+                      data-show="$confirmUnlinkChannel === {{.IntegrationID | jsEscape}}">
                   <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
-                  <button type="submit" class="btn btn-outline btn-danger">Unlink</button>
+                  <span class="console-confirm-label">Unlink?</span>
+                  <button type="button" class="btn btn-outline btn-sm" data-on:click="$confirmUnlinkChannel = ''">Cancel</button>
+                  <button type="submit" class="btn btn-danger btn-sm">Confirm unlink</button>
                 </form>
               </td>
               {{end}}

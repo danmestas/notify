@@ -32,6 +32,7 @@ type dashboardView struct {
 	Header   pageHeader
 	EnvName  string
 	DateLine string
+	Range    string // "24h" | "7d" | "30d" (defaults to "7d")
 	ReadOnly bool
 	Cards    dashboardCards
 	Chart    deliveriesChart
@@ -273,39 +274,37 @@ const dashRecentLimit = 6
 // backed honestly (agent responsiveness, dead-lettered count) omits the
 // claim entirely instead of showing a placeholder.
 func (c *Console) buildDashboardView(ctx context.Context, scope domain.Scope, now time.Time) (dashboardView, error) {
-	byChannel, err := c.deps.Analytics.DeliveriesByChannel(ctx, scope, store.AnalyticsFilter{})
-	if err != nil {
-		return dashboardView{}, fmt.Errorf("deliveries by channel: %w", err)
-	}
+	return c.buildDashboardViewForRange(ctx, scope, now, "7d")
+}
 
-	// Errors card: failed/error/bounced count over the full analytics window
-	// (unchanged from before — the DeadLettered sub-claim is what was removed).
-	errCount := 0
-	for _, statuses := range byChannel {
-		for status, n := range statuses {
-			switch status {
-			case "failed", "error", "bounced":
-				errCount += n
-			}
-		}
+func parseDashboardRange(raw string) (string, int) {
+	switch raw {
+	case "24h":
+		return "24h", 2
+	case "30d":
+		return "30d", 30
+	default:
+		return "7d", sparkDays
 	}
+}
 
-	// Per-channel/day series backs both the "Sent today" card and the
+func (c *Console) buildDashboardViewForRange(ctx context.Context, scope domain.Scope, now time.Time, rawRange string) (dashboardView, error) {
+	rangeLabel, rangeDays := parseDashboardRange(rawRange)
+
+	// Per-channel/day series backs "Sent today", "Errors · 24h", and the
 	// deliveries chart below, so fetch it once up front.
 	series, err := c.deps.Analytics.DeliveriesOverTime(ctx, scope, store.AnalyticsFilter{})
 	if err != nil {
 		return dashboardView{}, fmt.Errorf("deliveries over time: %w", err)
 	}
 
-	// "Sent today" is scoped to today's UTC day bucket (previously this
-	// summed the ALL-TIME by-channel/status matrix, which made the "today"
-	// label a lie). todayByChannel mirrors the shape of byChannel but
-	// restricted to rows whose day == todayKey; yesterdaySent backs the
-	// delta comparison below.
+	// "Sent today" and "Errors · 24h" are both scoped to today's UTC day
+	// bucket so every 24h/today card reflects the labeled window honestly.
 	todayKey := now.Format("2006-01-02")
 	yesterdayKey := now.AddDate(0, 0, -1).Format("2006-01-02")
 	todayByChannel := make(map[string]map[string]int)
 	yesterdaySent := 0
+	errCount := 0
 	for _, row := range series {
 		switch row.Day {
 		case todayKey:
@@ -315,6 +314,10 @@ func (c *Console) buildDashboardView(ctx context.Context, scope domain.Scope, no
 				todayByChannel[row.Channel] = byStatus
 			}
 			byStatus[row.Status] += row.Count
+			switch row.Status {
+			case "failed", "error", "bounced":
+				errCount += row.Count
+			}
 		case yesterdayKey:
 			if row.Status == "sent" {
 				yesterdaySent += row.Count
@@ -387,9 +390,9 @@ func (c *Console) buildDashboardView(ctx context.Context, scope domain.Scope, no
 		errCard.DLQURL = c.deps.DagnatsConsoleURL + "/console/dlq"
 	}
 
-	// Per-channel chart off the 7-day time series (series was already
-	// fetched above to scope the "Sent today" card).
-	chart := buildDeliveriesChart(series, now)
+	// Per-channel chart off the requested time range (series was already
+	// fetched above to scope the "Sent today" and "Errors · 24h" cards).
+	chart := buildDeliveriesChartForDays(series, now, rangeDays)
 
 	// Recent activity panel — reuse the activity feed builder, capped.
 	recent, err := c.buildActivityListView(ctx, scope, activityFilters{}, "", dashRecentLimit)
@@ -400,8 +403,9 @@ func (c *Console) buildDashboardView(ctx context.Context, scope domain.Scope, no
 	}
 
 	return dashboardView{
-		EnvName:  scope.EnvID,
+		EnvName:  c.resolveEnvName(ctx, scope),
 		DateLine: now.Format("Monday, Jan 2"),
+		Range:    rangeLabel,
 		ReadOnly: c.deps.ReadOnly,
 		Cards: dashboardCards{
 			Sent: sent, Workflows: wfCard, Agents: agCard, Errors: errCard,
@@ -426,25 +430,38 @@ func channelOrder(ch string) int {
 // now's UTC day. All channels share one y-scale (the global max across the
 // window) so the lines are comparable, matching the mockup's overlaid
 // multi-line look.
-func buildDeliveriesChart(series []domain.DeliveryDayCount, now time.Time) deliveriesChart {
+func buildDeliveriesChartForDays(series []domain.DeliveryDayCount, now time.Time, numDays int) deliveriesChart {
+	if numDays < 2 {
+		numDays = 2
+	}
 	const width, height, pad = 760, 220, 8
 	chart := deliveriesChart{Width: width, Height: height}
 
-	days := make([]string, sparkDays)
-	dayKeys := make([]string, sparkDays)
-	for i := 0; i < sparkDays; i++ {
-		d := now.AddDate(0, 0, -(sparkDays - 1 - i))
+	days := make([]string, numDays)
+	dayKeys := make([]string, numDays)
+	for i := 0; i < numDays; i++ {
+		d := now.AddDate(0, 0, -(numDays - 1 - i))
 		dayKeys[i] = d.Format("2006-01-02")
 		days[i] = d.Format("Jan 2")
 	}
-	chart.Days = days
+	if numDays > 7 {
+		// Keep x-axis readable for 30d by sampling 7 evenly-spaced labels.
+		sampled := make([]string, 0, 7)
+		for i := 0; i < 7; i++ {
+			idx := i * (numDays - 1) / 6
+			sampled = append(sampled, days[idx])
+		}
+		chart.Days = sampled
+	} else {
+		chart.Days = days
+	}
 
 	// perChannel[ch][dayIndex] = count.
 	perChannel := make(map[string][]int)
 	for _, ch := range dashChannels {
-		perChannel[ch] = make([]int, sparkDays)
+		perChannel[ch] = make([]int, numDays)
 	}
-	dayIndex := make(map[string]int, sparkDays)
+	dayIndex := make(map[string]int, numDays)
 	for i, k := range dayKeys {
 		dayIndex[k] = i
 	}
@@ -468,10 +485,10 @@ func buildDeliveriesChart(series []domain.DeliveryDayCount, now time.Time) deliv
 		return chart
 	}
 
-	step := float64(width-2*pad) / float64(sparkDays-1)
+	step := float64(width-2*pad) / float64(numDays-1)
 	for _, ch := range dashChannels {
 		buckets := perChannel[ch]
-		pts := make([]string, sparkDays)
+		pts := make([]string, numDays)
 		for i, count := range buckets {
 			x := float64(pad) + float64(i)*step
 			y := float64(height-pad) - float64(count)/float64(maxCount)*float64(height-2*pad)
@@ -496,7 +513,7 @@ func (c *Console) serveDashboard(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		panic("serveDashboard: no scope in context (route not behind sessionMiddleware)")
 	}
-	view, err := c.buildDashboardView(r.Context(), scope, time.Now().UTC())
+	view, err := c.buildDashboardViewForRange(r.Context(), scope, time.Now().UTC(), r.URL.Query().Get("range"))
 	if err != nil {
 		c.deps.Logger.Error("console: build dashboard", "err", err)
 		c.serveError(w, r)

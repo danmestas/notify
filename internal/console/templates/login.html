@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Sign in — notify console</title>
+  <title>Sign in — Notify</title>
+  <link rel="icon" type="image/svg+xml" href="{{ assetURL "favicon.svg" }}">
   <link rel="icon" type="image/png" href="{{ assetURL "favicon.png" }}">
+  {{fontFaces}}
   <link rel="stylesheet" href="{{ assetURL "app.css" }}">
 </head>
 <body class="console-login-body">
   <main class="console-login-card">
-    {{/* Same wordmark as the sidebar (layout.html) -- the login page is the
-         first thing an operator sees, so it must not carry the retired dot
-         after the mark changed. */}}
     <div class="console-brand console-login-brand">
-      <span class="console-name">noti<span class="console-name-accent">.fy</span><span class="console-name-scheme">://</span></span>
+      <img src="{{ assetURL "favicon.svg" }}" width="26" height="26" alt="" class="console-brand-logo">
+      <span class="console-brand-name">Notify</span>
     </div>
     <h1>Sign in</h1>
     <p class="console-lede">

@@ -79,7 +79,7 @@
   </div>
 
   {{/* Main table */}}
-  <div data-on-load="@get('{{base}}/console/api/fragments/environments-list')">
+  <div data-init="@get('{{base}}/console/api/fragments/environments-list')">
     {{template "environments-tbody" $page.Fragment}}
   </div>
 </section>

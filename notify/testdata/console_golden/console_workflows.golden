@@ -3,9 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Workflows — notify console</title>
+  <title>Workflows — Notify</title>
+  <link rel="icon" type="image/svg+xml" href="/console/assets/favicon.83e9562cfb43.svg">
   <link rel="icon" type="image/png" href="/console/assets/favicon.a2ad754d7498.png">
-  <link rel="stylesheet" href="/console/assets/app.623890b23e51.css">
+  <style>
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:400;font-display:swap;src:url("/console/assets/ibm-plex-sans-400.3b646991d300.woff2") format("woff2");}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:500;font-display:swap;src:url("/console/assets/ibm-plex-sans-500.0717336fb31f.woff2") format("woff2");}
+@font-face{font-family:"IBM Plex Sans";font-style:normal;font-weight:600;font-display:swap;src:url("/console/assets/ibm-plex-sans-600.8960851d691c.woff2") format("woff2");}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/console/assets/ibm-plex-mono-400.3c5a451f9ec2.woff2") format("woff2");}
+@font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/console/assets/ibm-plex-mono-500.756026ff72eb.woff2") format("woff2");}
+</style>
+  <link rel="stylesheet" href="/console/assets/app.a22abc6b9d2c.css">
   <script>
     
     
@@ -32,10 +40,9 @@
 </head>
 <body class="console-shell">
   <aside class="console-sidebar">
-    
-    <a href="/console/" class="console-brand">
-      <span class="console-name">noti<span class="console-name-accent">.fy</span><span class="console-name-scheme">://</span></span>
-      <span class="console-glyph" aria-hidden="true">://</span>
+    <a href="/console/" class="console-brand" aria-label="Notify console home">
+      <img src="/console/assets/favicon.83e9562cfb43.svg" width="24" height="24" alt="" class="console-brand-logo">
+      <span class="console-brand-name">Notify</span>
     </a>
     <nav class="console-nav" aria-label="primary">
       
@@ -266,7 +273,7 @@
     </nav>
     <div class="console-sidebar-footer">
       
-      <p class="console-sidebar-version">notify v0.9.2 · :3000</p>
+      <p class="console-sidebar-version">notify 0.0.0-dev</p>
     </div>
   </aside>
 
@@ -288,7 +295,7 @@
                   data-attr:aria-expanded="$envMenuOpen ? 'true' : 'false'"
                   data-on:click="$envMenuOpen = !$envMenuOpen">
             <span class="console-env-dot" aria-hidden="true"></span>
-            <span class="console-env-name">ULID</span>
+            <span class="console-env-name">dev</span>
             <span class="console-env-chevron" aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </span>
@@ -297,8 +304,9 @@
             <p class="console-env-menu-head">Environment</p>
             <span class="console-env-menu-item is-active" role="menuitemradio" aria-checked="true">
               <span class="console-env-dot" aria-hidden="true"></span>
-              ULID
+              dev
             </span>
+            <p class="console-env-menu-meta">env ULID</p>
             <p class="console-env-menu-meta">org ULID</p>
             <div class="console-env-menu-sep" role="separator"></div>
             <form method="post" action="/console/logout" class="console-logout" role="none">
@@ -324,8 +332,7 @@
       
 
 <section class="console-section"
-         data-store='{"wfFilter":&#34;&#34;,"wfStatus":&#34;&#34;,"wfConfirmDelete":"","wfNewTrigger":&#34;&#34;,"wfNewTriggerTouched":false}'
-         data-signals="{&#34;wfTab&#34;:&#34;editor&#34;,&#34;workflowNewOpen&#34;:false}">
+         data-signals="{&#34;wfConfirmDelete&#34;:&#34;&#34;,&#34;wfFilter&#34;:&#34;&#34;,&#34;wfNewTrigger&#34;:&#34;&#34;,&#34;wfNewTriggerTouched&#34;:false,&#34;wfStatus&#34;:&#34;&#34;,&#34;workflowNewOpen&#34;:false}">
   
 <header class="page-header" data-component="page-header">
   <div class="page-header-title-row">
@@ -555,12 +562,11 @@
   
 </tbody>
 
-<p id="wf-footer-note" class="wf-footer-note">1 of 1 workflows · click a row to open the editor</p>
-
     </table>
   </div>
   
-  <p id="wf-footer-note" class="wf-footer-note">1 of 1 workflows · click a row to open the editor</p>
+<p id="wf-footer-note" class="wf-footer-note">1 of 1 workflows · click a row to open the editor</p>
+
 </section>
 
     </main>

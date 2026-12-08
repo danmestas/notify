@@ -12,9 +12,9 @@
   {{if .Tiles}}
   <ul class="page-header-tiles" role="list">
     {{range .Tiles}}
-    <li class="page-header-tile {{.Tone.Class}}" data-tone="{{.Tone}}">
+    <li class="page-header-tile {{.Tone.Class}}{{if .HideCount}} page-header-tile--status{{end}}" data-tone="{{.Tone}}">
       {{if .Href}}<a class="page-header-tile-link" href="{{href .Href}}"{{if .Tooltip}} title="{{.Tooltip}}"{{end}}>{{end}}
-      <span class="page-header-tile-count">{{.Count}}</span>
+      {{if not .HideCount}}<span class="page-header-tile-count">{{.Count}}</span>{{end}}
       <span class="page-header-tile-label">{{.Label}}</span>
       {{if .Href}}</a>{{end}}
     </li>

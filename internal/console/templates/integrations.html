@@ -108,7 +108,7 @@
   <div>
     {{/* Grid — loads via Datastar on-load; initial server render ensures no-JS fallback */}}
     <div id="integrations-grid"
-         data-on-load="@get('{{base}}/console/api/fragments/integrations-grid')">
+         data-init="@get('{{base}}/console/api/fragments/integrations-grid')">
       {{template "integrations-grid" $page}}
     </div>
 
@@ -155,10 +155,10 @@
         {{end}}
         {{/* When the page is opened at /console/integrations/{id} (or a
              verify/test-send 303-redirect lands here) integrationDetailId is
-             seeded but the body would stay on this placeholder; data-on-load
+             seeded but the body would stay on this placeholder; data-init
              fetches the detail fragment so the banners/body show (#bug-3). */}}
         <div id="integration-detail" class="integration-detail-inner"
-             data-on-load="$integrationDetailId && @get('{{base}}/console/api/fragments/integration-detail')">
+             data-init="$integrationDetailId && @get('{{base}}/console/api/fragments/integration-detail')">
           <div class="integration-detail-empty">
             <p class="console-lede">Select an integration to configure it.</p>
           </div>

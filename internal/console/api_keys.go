@@ -26,6 +26,7 @@ package console
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/danmestas/notify/internal/domain"
@@ -118,6 +119,11 @@ func (c *Console) serveAPIKeysPage(w http.ResponseWriter, r *http.Request) {
 		header = pageHeader{Title: "API Keys"}
 	}
 
+	apiURL := strings.TrimRight(c.deps.PublicBaseURL, "/")
+	if apiURL == "" {
+		apiURL = c.deps.HTTPAddr
+	}
+
 	view := apiKeysPageView{
 		Header:        header,
 		Env:           env,
@@ -125,7 +131,7 @@ func (c *Console) serveAPIKeysPage(w http.ResponseWriter, r *http.Request) {
 		Last4:         last4,
 		RawKey:        rawForView, // never logged; empty unless Revealed
 		Revealed:      revealed,
-		APIURL:        c.deps.HTTPAddr,
+		APIURL:        apiURL,
 		ConfirmRotate: r.URL.Query().Get("confirmRotate") == "1",
 		NewRawKey:     newRaw,
 		NewKeyRotated: rotated,

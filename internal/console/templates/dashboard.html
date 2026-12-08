@@ -80,11 +80,11 @@
 
   <div class="dashboard-lower">
     {{/* Deliveries-per-channel chart */}}
-    <section class="card dashboard-chart" aria-label="Deliveries per channel, last 7 days">
+    <section class="card dashboard-chart" aria-label="Deliveries per channel, {{if $page.Range}}{{$page.Range}}{{else}}7d{{end}}">
       <header class="dashboard-chart-head">
         <div>
           <h3 class="card-title">Deliveries</h3>
-          <p class="card-subtitle">per channel, 7d</p>
+          <p class="card-subtitle">per channel, {{if $page.Range}}{{$page.Range}}{{else}}7d{{end}}</p>
         </div>
         <div class="dashboard-chart-toggles">
           {{/* Channel pills filter the live deliveries strip below via a
@@ -98,18 +98,18 @@
                     data-on:click="@get('{{base}}/console/api/fragments/dashboard-kpis?channel={{.Channel}}')"><span class="kpi-dot {{.Class}}" aria-hidden="true"></span>{{.Channel}}</button>
             {{end}}
           </div>
-          <div class="pill-group seg" role="group" aria-label="Time range (display only)">
-            <span class="pill seg-item">24h</span>
-            <span class="pill seg-item is-active">7d</span>
-            <span class="pill seg-item">30d</span>
+          <div class="pill-group seg" role="group" aria-label="Time range">
+            <a href="{{base}}/console/?range=24h" class="pill seg-item{{if eq $page.Range "24h"}} is-active{{end}}">24h</a>
+            <a href="{{base}}/console/?range=7d" class="pill seg-item{{if or (eq $page.Range "7d") (eq $page.Range "")}} is-active{{end}}">7d</a>
+            <a href="{{base}}/console/?range=30d" class="pill seg-item{{if eq $page.Range "30d"}} is-active{{end}}">30d</a>
           </div>
         </div>
       </header>
       {{if $page.Chart.Empty}}
-      <p class="console-empty-state-description dashboard-chart-empty">No deliveries in the last 7 days.</p>
+      <p class="console-empty-state-description dashboard-chart-empty">No deliveries in the last {{if eq $page.Range "24h"}}24 hours{{else if eq $page.Range "30d"}}30 days{{else}}7 days{{end}}.</p>
       {{else}}
       <svg class="dashboard-chart-svg" viewBox="0 0 {{$page.Chart.Width}} {{$page.Chart.Height}}"
-           preserveAspectRatio="none" role="img" aria-label="Deliveries per channel over the last 7 days">
+           preserveAspectRatio="none" role="img" aria-label="Deliveries per channel over the last {{if $page.Range}}{{$page.Range}}{{else}}7d{{end}}">
         {{range $page.Chart.Lines}}
         <polyline class="chart-line {{.Class}}" fill="none" points="{{.Points}}"></polyline>
         {{end}}
@@ -135,7 +135,7 @@
           <span class="activity-status-dot {{.StatusTone.Class}}" aria-hidden="true"></span>
           <div class="activity-item-main">
             <p class="activity-item-name">
-              {{.WorkflowName}}
+              <span class="activity-item-name-text">{{.WorkflowName}}</span>
               {{if eq .Status "failed"}}<span class="activity-tag activity-tag-dlq">DLQ</span>{{end}}
             </p>
             <p class="activity-item-target">{{ uiIcon "arrow-right" }} {{if .SubscriberID}}{{.SubscriberID}}{{else}}—{{end}}</p>

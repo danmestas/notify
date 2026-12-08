@@ -53,7 +53,7 @@
   </div>
 
   {{/* Main table — loads via Datastar on-load; initial server render ensures no-JS fallback */}}
-  <div data-on-load="@get('{{base}}/console/api/fragments/domains-list')">
+  <div data-init="@get('{{base}}/console/api/fragments/domains-list')">
     {{template "domains-tbody" $page.Fragment}}
   </div>
 </section>

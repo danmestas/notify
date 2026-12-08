@@ -24,12 +24,18 @@ var paramRE = regexp.MustCompile(`\{[^}]+\}`)
 // Asset routes are fingerprinted (content-hashed URLs), so the exempt
 // keys must match what chi.Walk reports — the actual registered paths.
 var authExempt = map[string]bool{
-	"GET /console/login":                  true,
-	"POST /console/login":                 true,
-	"GET " + assetManifest["datastar.js"]: true,
-	"GET " + assetManifest["app.css"]:     true,
-	"GET " + assetManifest["theme.js"]:    true,
-	"GET " + assetManifest["favicon.png"]: true,
+	"GET /console/login":                              true,
+	"POST /console/login":                             true,
+	"GET " + assetManifest["datastar.js"]:             true,
+	"GET " + assetManifest["app.css"]:                 true,
+	"GET " + assetManifest["theme.js"]:                true,
+	"GET " + assetManifest["favicon.png"]:             true,
+	"GET " + assetManifest["favicon.svg"]:             true,
+	"GET " + assetManifest["ibm-plex-sans-400.woff2"]: true,
+	"GET " + assetManifest["ibm-plex-sans-500.woff2"]: true,
+	"GET " + assetManifest["ibm-plex-sans-600.woff2"]: true,
+	"GET " + assetManifest["ibm-plex-mono-400.woff2"]: true,
+	"GET " + assetManifest["ibm-plex-mono-500.woff2"]: true,
 }
 
 func TestRouteTable_EverythingBehindAuthExceptLoginAndAssets(t *testing.T) {

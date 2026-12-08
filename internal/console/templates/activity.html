@@ -37,7 +37,7 @@
       <label class="activity-filter-pill">
         <span class="activity-filter-pill-label">Status</span>
         {{template "ui-select" (uiSelect "activity-status" "" "activityStatus"
-          (uiSelectOptions "" "All statuses" "sent" "Sent" "failed" "Failed" "pending" "Pending" "merged" "Merged")
+          (uiSelectOptions "" "All statuses" "sent" "Sent" "delivered" "Delivered" "failed" "Failed" "pending" "Pending" "skipped" "Skipped" "merged" "Merged")
           "All statuses" (printf "@get('%s/console/api/fragments/activity-list')" base) false)}}
       </label>
 

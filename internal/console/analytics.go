@@ -242,24 +242,31 @@ func (c *Console) buildAnalyticsKPIView(
 	if r == nil {
 		panic("buildAnalyticsKPIView: r is nil")
 	}
+	now := time.Now().UTC()
 	f := store.AnalyticsFilter{WorkflowID: workflowID}
-	byChannel, err := c.deps.Analytics.DeliveriesByChannel(r.Context(), scope, f)
+	series, err := c.deps.Analytics.DeliveriesOverTime(r.Context(), scope, f)
 	if err != nil {
-		return analyticsKPIView{}, fmt.Errorf("deliveries by channel: %w", err)
+		return analyticsKPIView{}, fmt.Errorf("deliveries over time: %w", err)
+	}
+	days := rang.days()
+	daySet := make(map[string]struct{}, days)
+	for i := 0; i < days; i++ {
+		daySet[now.AddDate(0, 0, -(days-1-i)).Format("2006-01-02")] = struct{}{}
 	}
 	var delivered, failed int
-	for _, statuses := range byChannel {
-		for status, n := range statuses {
-			switch status {
-			case "sent", "delivered", "read":
-				delivered += n
-			case "failed", "error", "bounced":
-				failed += n
-			}
+	for _, row := range series {
+		if _, ok := daySet[row.Day]; !ok {
+			continue
+		}
+		switch row.Status {
+		case "sent", "delivered", "read":
+			delivered += row.Count
+		case "failed", "error", "bounced":
+			failed += row.Count
 		}
 	}
 
-	since := rangeSince(rang, time.Now().UTC())
+	since := rangeSince(rang, now)
 	activeSubs, err := c.deps.Analytics.CountActiveSubscribers(r.Context(), scope, since, f)
 	if err != nil {
 		return analyticsKPIView{}, fmt.Errorf("count active subscribers: %w", err)

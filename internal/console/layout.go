@@ -12,6 +12,7 @@ import (
 
 	"github.com/danmestas/notify/internal/delivery"
 	"github.com/danmestas/notify/internal/domain"
+	"github.com/danmestas/notify/internal/version"
 )
 
 // layout.go owns the base layout render: the template tree, the nav IA,
@@ -138,6 +139,9 @@ func staticFuncMap() template.FuncMap {
 		// (e.g. "app.css" → "/console/assets/app.<hash>.css").  Templates
 		// use it so the HTML never hard-codes bare asset paths.
 		"assetURL": assetURL,
+		// fontFaces is overridden in Console.funcMap to emit @font-face rules
+		// pointing at the locally-vendored, fingerprinted IBM Plex woff2 assets.
+		"fontFaces": func() template.HTML { return "" },
 		// providerIcon inlines a provider's vendored brand SVG (our own trusted
 		// markup) into the connect-integration drawer's provider rows.
 		"providerIcon": providerIcon,
@@ -326,6 +330,9 @@ func (c *Console) funcMap() template.FuncMap {
 		// assetURL layers the mount prefix over the unprefixed manifest URL
 		// the routes are registered under.
 		"assetURL": func(logical string) string { return c.href(assetURL(logical)) },
+		// fontFaces emits the <style> block declaring the vendored IBM Plex
+		// Sans and IBM Plex Mono woff2 faces via fingerprinted local URLs.
+		"fontFaces": c.fontFacesHTML,
 		// partial executes a named template against data and returns its
 		// rendered HTML, enabling DYNAMIC dispatch (the editor renders the
 		// per-type step fields by the partial name the step-type registry
@@ -435,10 +442,50 @@ var navGroups = []navGroup{
 	}},
 }
 
-// consoleVersion is the build label shown in the sidebar footer
-// ("notify v0.9.2 · :3000" in the mockup). Static for now; a future
-// slice can plumb the real ldflags version + bound port.
-const consoleVersion = "v0.9.2"
+// fontFacesHTML returns a <style> tag declaring the locally-vendored IBM Plex
+// Sans and IBM Plex Mono woff2 fonts using content-fingerprinted console URLs.
+// Emitting it via Go keeps BasePath handling exact and avoids html/template's
+// CSS url() sanitizer rejecting dynamic paths.
+func (c *Console) fontFacesHTML() template.HTML {
+	type face struct {
+		family  string
+		weight  int
+		logical string
+	}
+	faces := []face{
+		{"IBM Plex Sans", 400, "ibm-plex-sans-400.woff2"},
+		{"IBM Plex Sans", 500, "ibm-plex-sans-500.woff2"},
+		{"IBM Plex Sans", 600, "ibm-plex-sans-600.woff2"},
+		{"IBM Plex Mono", 400, "ibm-plex-mono-400.woff2"},
+		{"IBM Plex Mono", 500, "ibm-plex-mono-500.woff2"},
+	}
+	var b bytes.Buffer
+	b.WriteString("<style>\n")
+	for _, f := range faces {
+		fmt.Fprintf(
+			&b,
+			"@font-face{font-family:%q;font-style:normal;font-weight:%d;font-display:swap;src:url(%q) format(\"woff2\");}\n",
+			f.family, f.weight, c.href(assetURL(f.logical)),
+		)
+	}
+	b.WriteString("</style>")
+	return template.HTML(b.String()) //nolint:gosec // trusted internal manifest URLs
+}
+
+// resolveEnvName looks up the human-readable environment name for scope.
+// Falls back to scope.EnvID (or "production" if empty) so chrome never fails
+// a page when Environments is unset or returns an error.
+func (c *Console) resolveEnvName(ctx context.Context, scope domain.Scope) string {
+	if c.deps.Environments != nil && scope.EnvID != "" {
+		if env, err := c.deps.Environments.Get(ctx, scope); err == nil && env.Name != "" {
+			return env.Name
+		}
+	}
+	if scope.EnvID != "" {
+		return scope.EnvID
+	}
+	return "production"
+}
 
 // pageData is what the layout template binds for every full page.
 type pageData struct {
@@ -447,9 +494,10 @@ type pageData struct {
 	Nav        []navGroup
 	NavCounts  map[string]int // sidebar badge counts keyed by navEntry.BadgeKey
 	Scope      domain.Scope
+	EnvName    string // human-readable environment name (falls back to Scope.EnvID)
 	CSRF       string
 	ReadOnly   bool
-	Version    string // sidebar footer build label
+	Version    string // sidebar footer build label from internal/version
 	DagnatsURL string // sidebar "dagnats console ↗" external link target ("" hides the link target)
 	// HealthBanner is set while an active integration in this environment is
 	// failing (#101); nil otherwise.
@@ -565,9 +613,10 @@ func (c *Console) renderPage(
 		Nav:        navGroups,
 		NavCounts:  c.navCounts(r.Context(), scope),
 		Scope:      scope,
+		EnvName:    c.resolveEnvName(r.Context(), scope),
 		CSRF:       s.CSRF,
 		ReadOnly:   c.deps.ReadOnly,
-		Version:    consoleVersion,
+		Version:    version.Version,
 		DagnatsURL: c.deps.DagnatsConsoleURL,
 		Page:       page,
 	}
@@ -641,12 +690,15 @@ func (t tileTone) Class() string {
 }
 
 // tile is one count cell in a page-header / KPI strip.
+// Set HideCount when the tile represents a categorical status badge (such as
+// "active" / "inactive") rather than a numeric count.
 type tile struct {
-	Label   string
-	Count   int
-	Tone    tileTone
-	Href    string
-	Tooltip string
+	Label     string
+	Count     int
+	HideCount bool
+	Tone      tileTone
+	Href      string
+	Tooltip   string
 }
 
 // pageHeader binds the page-header partial: title row + optional

@@ -60,7 +60,7 @@
   </div>
 
   {{/* Main table */}}
-  <div data-on-load="@get('{{base}}/console/api/fragments/variables-list')">
+  <div data-init="@get('{{base}}/console/api/fragments/variables-list')">
     {{template "variables-tbody" $page.Fragment}}
   </div>
 </section>

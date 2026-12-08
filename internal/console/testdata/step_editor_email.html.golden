@@ -122,7 +122,7 @@
   <div class="wf-preview-split-preview">
     <p class="form-label wf-preview-label">Preview</p>
     <p class="wf-preview-hint console-lede">Variables: <code>{{payload.*}}</code>, <code>{{subscriber.firstName}}</code></p>
-    <div data-on:load="@get('/console/api/fragments/step-preview')">
+    <div data-init="@get('/console/api/fragments/step-preview')">
       <div id="step-preview-pane" class="step-preview-pane">
         <pre class="step-preview-output wf-code-block"></pre>
       </div>
