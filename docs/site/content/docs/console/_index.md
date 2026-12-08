@@ -18,7 +18,7 @@ Set `NOTIFY_CONSOLE_READ_ONLY=1` to disable every mutation button.
 | Page | What it does |
 |---|---|
 | Dashboard | Summary KPIs. |
-| Workflows | List, create, edit steps, reorder, activate, duplicate, delete; version history and rollback; a test-fire page; per-workflow activity. A **Guided create** tab builds a workflow from a prompt when an AI key is configured ([below](#ai-workflow-builder)). |
+| Workflows | List, create, edit steps, reorder, activate, duplicate, delete; version history and rollback; a test-fire page; per-workflow activity. **Build with AI** (in the create drawer) and **Refine with AI** (on workflow detail) build or edit a workflow from a prompt when an AI key is configured ([below](#ai-workflow-builder)). |
 | Activity | Every notification and its messages, with live tail, run deep-links to the dagnats console (`NOTIFY_DAGNATS_CONSOLE_URL`), and resend. |
 | Analytics | Delivery counts by channel and status, and a time series. |
 | Integrations | Add, edit, activate, delete, verify credentials, send a test message, set the Web Push subject. Shows per-integration activity and delivery health, with a banner on every page while an integration is failing. |
@@ -35,4 +35,4 @@ Set `NOTIFY_CONSOLE_READ_ONLY=1` to disable every mutation button.
 
 ## AI workflow builder
 
-With `NOTIFY_AI_API_KEY` (an OpenAI-compatible provider, OpenRouter by default) or `ANTHROPIC_API_KEY`, the console can draft and refine a workflow from a prompt, running the model as a durable agent loop on the engine. Without a key the Guided create tab says so and everything else works. See [Configuration](../configuration#ai-workflow-builder).
+With `NOTIFY_AI_API_KEY` (an OpenAI-compatible provider, OpenRouter by default) or `ANTHROPIC_API_KEY`, the console can draft and refine a workflow from a prompt, running the model as a durable agent loop on the engine. Without a key the copilot panel says so and everything else works. See [Configuration](../configuration#ai-workflow-builder).

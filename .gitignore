@@ -29,13 +29,11 @@ mise.local.toml
 /*.png
 /*.jpeg
 /.claude/
+/.codegraph/
 
 # Agent/session trace artifacts. Never repo content: they are per-run scratch
 # and get swept up by `git add -A` if not ignored.
 .agent-config/
-
-# Release artifacts built by scripts/build-release.sh
-dist/
 
 # Docs site build output (docs/site) and generated LLM files
 docs/site/public/

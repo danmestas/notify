@@ -68,7 +68,7 @@ go build ./...
 go test -race ./...     # the suite runs dagnats in-process; no dagnats binary needed
 ```
 
-Tooling is pinned in `mise.toml` (gofumpt, golangci-lint, lefthook); `lefthook.yml` runs formatting, build and lint before each commit, and vet and the race tests before each push. CI is in `.github/workflows`.
+Tooling is pinned in `mise.toml` (gofumpt, golangci-lint, lefthook); `lefthook.yml` runs formatting, build and lint before each commit, and vet and tests for changed packages before each push (CI runs the full `-race` suite). CI is in `.github/workflows`.
 
 Releases are tags named `version-<x.y.z>`; the Release workflow builds `linux/amd64` and `darwin/arm64` binaries.
 

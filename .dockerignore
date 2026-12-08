@@ -1,8 +1,16 @@
 .git
 .github
 .bin
+.claude
+.agents
+.pic
+.codegraph
+dist
 docs
 *.md
+*.test
+/*.png
+/*.jpeg
 *.db
 *.db-wal
 *.db-shm
