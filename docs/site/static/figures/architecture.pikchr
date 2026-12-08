@@ -1,0 +1,22 @@
+scale = 0.62
+fontscale = 0.96
+
+Trig: box "POST /v1/events" "Notify-Contract: 1" "txId idempotency" wid 1.66 ht 0.72 rad 3px fill 0xf5f4ef color 0x4a5059
+Eng: box "DagNats Engine" "in_app · email · sms · push" "throttle · digest · tz delay" wid 2.12 ht 0.72 rad 3px fill 0xeaf2fa color 0x1d5b96 thick at (Trig.e.x + 1.40, Trig.y)
+Out: box "Channel Senders" "SMTP / provider adapters" "mints reply+<hmac>" wid 1.92 ht 0.72 rad 3px fill 0xf5f4ef color 0x4a5059 at (Eng.e.x + 1.32, Eng.y)
+SQL: box "SQLite Ledger" "notifications + messages" "attempt status · read state" wid 1.92 ht 0.72 rad 3px fill 0xf5f4ef color 0x4a5059 at (Out.e.x + 1.30, Out.y)
+
+arrow from Trig.e to Eng.w color 0x1d5b96
+arrow from Eng.e to Out.w color 0x1d5b96
+arrow from Out.e to SQL.w color 0x4a5059
+
+InMail: box "Inbound Ingress" "SMTP · JSON webhook" "raw RFC 5322 (<=40 MiB)" wid 1.88 ht 0.72 rad 3px fill 0xf5f4ef color 0x4a5059 at (Trig.x + 0.10, Trig.y - 1.38)
+WAL: box "Write-Ahead Archive" "SHA-256 blob -> fs / S3" "fail -> HTTP 500 / 451" wid 1.98 ht 0.72 rad 3px fill 0xeaf2fa color 0x1d5b96 thick at (Eng.x, InMail.y)
+Parse: box "Verify & Strip" "HMAC token + live MX" "remove quoted history" wid 1.86 ht 0.72 rad 3px fill 0xf5f4ef color 0x4a5059 at (Out.x, InMail.y)
+Route: box "Mesh Agent / Hook" "append transcript -> turn" "or signed email.reply" wid 1.92 ht 0.72 rad 3px fill 0xf5f4ef color 0x17191c at (SQL.x, InMail.y)
+
+arrow from InMail.e to WAL.w color 0x1d5b96
+arrow from WAL.e to Parse.w color 0x1d5b96
+arrow from Parse.e to Route.w color 0x1d5b96
+arrow from Route.n up 0.28 then left to (Out.s.x, Route.n.y + 0.28) then up to Out.s dashed color 0x5c636e
+text "agent reply -> fresh reply+<hmac>" italic color 0x5c636e at ((Route.n.x + Out.s.x)/2, Route.n.y + 0.44)
