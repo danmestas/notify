@@ -176,6 +176,26 @@ func TestClient_Send_ReplyToPresent_InWireBody(t *testing.T) {
 	}
 }
 
+func TestClient_Send_Headers(t *testing.T) {
+	const respBody = `{"success":true,"result":{"delivered":["c@e.com"],"permanent_bounces":[],"queued":[]},"errors":[]}`
+	srv, got := stubServer(t, http.StatusOK, respBody)
+	c := &Client{AccountID: "a1", APIToken: "t1", From: "f@e.com", BaseURL: srv.URL}
+	if _, err := c.Send(context.Background(), providers.EmailMessage{
+		To:      "c@e.com",
+		Subject: "Thread",
+		Text:    "body",
+		Headers: map[string]string{
+			"In-Reply-To": "<root@zeitforge.app>",
+			"List-Id":     "<quarry.zeitforge.app>",
+		},
+	}); err != nil {
+		t.Fatalf("Send: %v", err)
+	}
+	if got.parsedBody.Headers["In-Reply-To"] != "<root@zeitforge.app>" || got.parsedBody.Headers["List-Id"] != "<quarry.zeitforge.app>" {
+		t.Errorf("headers = %v (raw: %s)", got.parsedBody.Headers, got.body)
+	}
+}
+
 // TestClient_Send_QueuedIsSuccess verifies that a recipient in "queued" (not
 // "delivered") is still considered a success.
 func TestClient_Send_QueuedIsSuccess(t *testing.T) {

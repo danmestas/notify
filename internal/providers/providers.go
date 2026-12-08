@@ -14,6 +14,7 @@ import (
 	"net"
 	"net/mail"
 	"net/smtp"
+	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -32,6 +33,10 @@ type EmailMessage struct {
 	// (reply+<token>@<inbound-domain>) so a recipient's reply routes back to
 	// the originating conversation.
 	ReplyTo string
+	// Headers carries optional RFC 5322 headers such as In-Reply-To,
+	// References, and List-Id. Reserved envelope headers and control
+	// characters are filtered by SanitizeHeaders before wire serialization.
+	Headers map[string]string
 	// Attachments are files sent with the message. Empty for an email that
 	// carries none, which is built exactly as before attachments existed.
 	Attachments []Attachment
@@ -200,6 +205,16 @@ func BuildMIME(msg EmailMessage) (mime []byte, messageID string) {
 	writeHeader("Subject", msg.Subject)
 	writeHeader("Date", time.Now().UTC().Format(time.RFC1123Z))
 	writeHeader("Message-ID", "<"+messageID+">")
+	if headers := SanitizeHeaders(msg.Headers); len(headers) > 0 {
+		keys := make([]string, 0, len(headers))
+		for k := range headers {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			writeHeader(k, headers[k])
+		}
+	}
 	writeHeader("MIME-Version", "1.0")
 
 	if len(msg.Attachments) == 0 {
@@ -324,4 +339,95 @@ func envelopeAddress(mailbox string) string {
 		return a.Address
 	}
 	return strings.TrimSpace(mailbox)
+}
+
+var reservedEmailHeaders = map[string]bool{
+	"from":                      true,
+	"to":                        true,
+	"cc":                        true,
+	"bcc":                       true,
+	"subject":                   true,
+	"date":                      true,
+	"message-id":                true,
+	"reply-to":                  true,
+	"mime-version":              true,
+	"content-type":              true,
+	"content-transfer-encoding": true,
+	"content-disposition":       true,
+	"sender":                    true,
+	"return-path":               true,
+}
+
+// SanitizeHeaders filters optional outbound email headers (such as
+// In-Reply-To, References, and List-Id) before provider serialization.
+// It rejects reserved envelope/MIME headers, invalid RFC 5322 field names,
+// and empty values, and strips CR/LF and ASCII control bytes from values
+// so untrusted template payloads cannot inject extra MIME headers.
+// Returns nil when no valid headers remain so wire payloads omit the field.
+func SanitizeHeaders(raw map[string]string) map[string]string {
+	if len(raw) == 0 {
+		return nil
+	}
+	keys := make([]string, 0, len(raw))
+	for k := range raw {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	out := make(map[string]string, len(raw))
+	seen := make(map[string]bool, len(raw))
+	for _, k := range keys {
+		name := strings.TrimSpace(k)
+		if !validHeaderName(name) {
+			continue
+		}
+		low := strings.ToLower(name)
+		if reservedEmailHeaders[low] || seen[low] {
+			continue
+		}
+		val := cleanHeaderValue(raw[k])
+		if val == "" {
+			continue
+		}
+		seen[low] = true
+		out[name] = val
+	}
+	if len(out) == 0 {
+		return nil
+	}
+	return out
+}
+
+// validHeaderName checks RFC 5322 §3.6.8 ftext: 1+ printable US-ASCII bytes
+// excluding ':'.
+func validHeaderName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		if c < 33 || c > 126 || c == ':' {
+			return false
+		}
+	}
+	return true
+}
+
+// cleanHeaderValue folds CR/LF/TAB to spaces, drops other ASCII control
+// characters, and collapses surrounding whitespace.
+func cleanHeaderValue(v string) string {
+	var b strings.Builder
+	b.Grow(len(v))
+	for i := 0; i < len(v); i++ {
+		c := v[i]
+		switch {
+		case c == '\r' || c == '\n' || c == '\t':
+			b.WriteByte(' ')
+		case c < 0x20 || c == 0x7f:
+			// drop ASCII control bytes
+		default:
+			b.WriteByte(c)
+		}
+	}
+	return strings.TrimSpace(b.String())
 }

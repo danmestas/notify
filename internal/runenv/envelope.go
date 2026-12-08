@@ -76,6 +76,11 @@ type StepControls struct {
 	// is the plain-text part and the message goes out as
 	// multipart/alternative with both. Absent keeps today's single-part send.
 	HTMLBody string `json:"htmlBody,omitempty"`
+	// Headers carries optional RFC 5322 header templates (such as In-Reply-To,
+	// References, and List-Id) on email steps as a JSON object. Stored as
+	// json.RawMessage because http_request steps store their own "headers"
+	// field as a JSON string.
+	Headers json.RawMessage `json:"headers,omitempty"`
 	// DataJSON is the raw JSON string stored under "data_json" in controlValues
 	// (written by push.ParseForm). Unmarshaled to map[string]string at
 	// envelope-build time and forwarded as runenv.Step.Data.
@@ -99,6 +104,20 @@ func (c StepControls) SubjectTemplate() string {
 		return c.Subject
 	}
 	return c.Title
+}
+
+// EmailHeaders decodes Headers as a map[string]string when it is a JSON object
+// (email steps). Returns nil when absent or not a JSON object (e.g.
+// http_request steps, which store headers as a string).
+func (c StepControls) EmailHeaders() map[string]string {
+	if len(c.Headers) == 0 {
+		return nil
+	}
+	var m map[string]string
+	if err := json.Unmarshal(c.Headers, &m); err != nil || len(m) == 0 {
+		return nil
+	}
+	return m
 }
 
 // Step is the per-step authored config the handler needs at runtime. Templates
@@ -142,6 +161,8 @@ type Step struct {
 	// HTMLBodyTemplate mirrors StepControls.HTMLBody: an email step's HTML
 	// part, sent alongside BodyTemplate as its text part (#369).
 	HTMLBodyTemplate string `json:"htmlBodyTemplate,omitempty"`
+	// HeaderTemplates mirrors StepControls.Headers on email steps.
+	HeaderTemplates map[string]string `json:"headerTemplates,omitempty"`
 	// In-app rich fields carried to the in_app send handler, which snapshots them
 	// onto the persisted message's extras blob. Non-in_app
 	// handlers ignore them. InAppData is named distinctly from the push Data map

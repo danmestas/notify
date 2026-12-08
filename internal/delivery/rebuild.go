@@ -147,6 +147,7 @@ func RebuildEnvelope(ctx context.Context, s *store.Store, t engine.TaskPayload) 
 			ReplyTo:           controls.ReplyTo,
 			ReplyEnabled:      controls.Reply,
 			EditorType:        controls.EditorType,
+			HeaderTemplates:   controls.EmailHeaders(),
 			Avatar:            controls.Avatar,
 			PrimaryAction:     controls.PrimaryAction,
 			SecondaryAction:   controls.SecondaryAction,

@@ -17,6 +17,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -64,9 +65,15 @@ type sesAttachment struct {
 	ContentTransferEncoding string `json:"ContentTransferEncoding"`
 }
 
+type sesHeader struct {
+	Name  string `json:"Name"`
+	Value string `json:"Value"`
+}
+
 type sesSimple struct {
 	Subject     sesData         `json:"Subject"`
 	Body        sesBody         `json:"Body"`
+	Headers     []sesHeader     `json:"Headers,omitempty"`
 	Attachments []sesAttachment `json:"Attachments,omitempty"`
 }
 
@@ -135,6 +142,16 @@ func (c *Client) Send(ctx context.Context, msg providers.EmailMessage) (provider
 	}
 	if msg.ReplyTo != "" {
 		sp.ReplyToAddresses = []string{msg.ReplyTo}
+	}
+	if headers := providers.SanitizeHeaders(msg.Headers); len(headers) > 0 {
+		keys := make([]string, 0, len(headers))
+		for k := range headers {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			sp.Content.Simple.Headers = append(sp.Content.Simple.Headers, sesHeader{Name: k, Value: headers[k]})
+		}
 	}
 	body, err := json.Marshal(sp)
 	if err != nil {

@@ -62,12 +62,13 @@ type Client struct {
 // notify sends an address with no display name, the string form is the
 // schema-valid choice.
 type cfSendRequest struct {
-	To      string `json:"to"`
-	From    string `json:"from"`
-	Subject string `json:"subject"`
-	HTML    string `json:"html,omitempty"`
-	Text    string `json:"text,omitempty"`
-	ReplyTo string `json:"reply_to,omitempty"`
+	To      string            `json:"to"`
+	From    string            `json:"from"`
+	Subject string            `json:"subject"`
+	HTML    string            `json:"html,omitempty"`
+	Text    string            `json:"text,omitempty"`
+	ReplyTo string            `json:"reply_to,omitempty"`
+	Headers map[string]string `json:"headers,omitempty"`
 	// Attachments carry base64 content, per the Email Sending API.
 	Attachments []cfAttachment `json:"attachments,omitempty"`
 }
@@ -135,6 +136,9 @@ func (c *Client) Send(ctx context.Context, msg providers.EmailMessage) (provider
 		// email two-way loop sets this to reply+<token>@<inbound-domain> so a
 		// recipient reply routes back into the originating conversation.
 		body.ReplyTo = msg.ReplyTo
+	}
+	if headers := providers.SanitizeHeaders(msg.Headers); len(headers) > 0 {
+		body.Headers = headers
 	}
 
 	for _, a := range msg.Attachments {
