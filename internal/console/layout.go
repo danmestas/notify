@@ -403,43 +403,108 @@ type navGroup struct {
 	Entries []navEntry
 }
 
-// navGroups is the console's sidebar inventory grouped to match the
-// MagicPath mockup. Order is the render order. Every Href points at a
-// real mounted route — the mockup's aspirational "Conversations",
-// "API Keys", and "Settings" entries are omitted rather than rendered as
-// dead links; their slots return when the routes ship.
+// hubTab is one sub-navigation tab inside a multi-view hub (e.g. Audience:
+// Subscribers | Topics | Contexts). Active is computed per request against
+// the current section (including its detail pages).
+type hubTab struct {
+	Label  string
+	Href   string
+	Active bool
+}
+
+type hubTabDef struct {
+	Label    string
+	Href     string
+	Sections []string
+}
+
+// navGroups is the consolidated 8-hub sidebar IA (2 clean groups: DELIVER and
+// CONFIGURE). Secondary views live as contextual sub-tabs inside their parent
+// hub while retaining every existing URL.
 var navGroups = []navGroup{
-	{Label: "NOTIFY", Entries: []navEntry{
-		{Label: "Dashboard", Href: "/console/", Section: "dashboard", Icon: "dashboard"},
+	{Label: "DELIVER", Entries: []navEntry{
+		{Label: "Overview", Href: "/console/", Section: "overview", Icon: "dashboard"},
 		{Label: "Workflows", Href: "/console/workflows", Section: "workflows", Icon: "workflows", BadgeKey: "workflows"},
 		{Label: "Activity", Href: "/console/activity", Section: "activity", Icon: "activity"},
-		{Label: "Subscribers", Href: "/console/subscribers", Section: "subscribers", Icon: "subscribers"},
-		{Label: "Topics", Href: "/console/topics", Section: "topics", Icon: "topics"},
+		{Label: "Audience", Href: "/console/subscribers", Section: "audience", Icon: "subscribers"},
 	}},
-	{Label: "CHANNELS", Entries: []navEntry{
-		{Label: "Integrations", Href: "/console/integrations", Section: "integrations", Icon: "integrations", BadgeKey: "integrations"},
-		{Label: "Stream Sources", Href: "/console/stream-sources", Section: "stream-sources", Icon: "stream-sources"},
-		{Label: "Webhooks", Href: "/console/webhooks", Section: "webhooks", Icon: "webhooks"},
-	}},
-	{Label: "AGENTS", Entries: []navEntry{
+	{Label: "CONFIGURE", Entries: []navEntry{
+		{Label: "Content", Href: "/console/layouts", Section: "content", Icon: "layouts"},
+		{Label: "Channels", Href: "/console/integrations", Section: "channels", Icon: "integrations", BadgeKey: "integrations"},
 		{Label: "Agents", Href: "/console/agents", Section: "agents", Icon: "agents", BadgeKey: "agents"},
-		{Label: "Conversations", Href: "/console/conversations", Section: "conversations", Icon: "conversations"},
-		{Label: "A2A Client Keys", Href: "/console/a2a-keys", Section: "a2a-keys", Icon: "a2a-keys"},
-		{Label: "Chat Inbound", Href: "/console/chat", Section: "chat", Icon: "chat"},
-		{Label: "Inbound Email", Href: "/console/inbound-email", Section: "inbound-email", Icon: "inbound-email"},
+		{Label: "Settings", Href: "/console/settings/api-keys", Section: "settings", Icon: "api-keys"},
 	}},
-	{Label: "SYSTEM", Entries: []navEntry{
-		{Label: "Analytics", Href: "/console/analytics", Section: "analytics", Icon: "analytics"},
-		{Label: "Variables", Href: "/console/variables", Section: "variables", Icon: "variables"},
-		{Label: "Contexts", Href: "/console/contexts", Section: "contexts", Icon: "contexts"},
-		{Label: "Layouts", Href: "/console/layouts", Section: "layouts", Icon: "layouts"},
-		{Label: "Translations", Href: "/console/translations", Section: "translations", Icon: "translations"},
-		{Label: "Domains", Href: "/console/domains", Section: "domains", Icon: "domains"},
-	}},
-	{Label: "SETTINGS", Entries: []navEntry{
-		{Label: "Environments", Href: "/console/settings/environments", Section: "environments", Icon: "environments"},
-		{Label: "API Keys", Href: "/console/settings/api-keys", Section: "api-keys", Icon: "api-keys"},
-	}},
+}
+
+// hubDefinitions maps each hub section key to its contextual sub-tabs.
+// Hubs with 1 or 0 tabs render no extra sub-tab bar.
+var hubDefinitions = map[string][]hubTabDef{
+	"overview": {
+		{Label: "Overview", Href: "/console/", Sections: []string{"dashboard"}},
+		{Label: "Analytics", Href: "/console/analytics", Sections: []string{"analytics"}},
+	},
+	"workflows": {
+		{Label: "Workflows", Href: "/console/workflows", Sections: []string{"workflows", "workflows-ai", "workflow-detail", "workflow-test", "workflow-activity"}},
+	},
+	"activity": {
+		{Label: "Activity", Href: "/console/activity", Sections: []string{"activity"}},
+	},
+	"audience": {
+		{Label: "Subscribers", Href: "/console/subscribers", Sections: []string{"subscribers", "subscriber-detail"}},
+		{Label: "Topics", Href: "/console/topics", Sections: []string{"topics", "topic-detail"}},
+		{Label: "Contexts", Href: "/console/contexts", Sections: []string{"contexts", "context-detail"}},
+	},
+	"content": {
+		{Label: "Layouts", Href: "/console/layouts", Sections: []string{"layouts", "layout-editor"}},
+		{Label: "Translations", Href: "/console/translations", Sections: []string{"translations", "translation-editor", "translation-settings"}},
+		{Label: "Variables", Href: "/console/variables", Sections: []string{"variables", "variable-detail"}},
+	},
+	"channels": {
+		{Label: "Integrations", Href: "/console/integrations", Sections: []string{"integrations"}},
+		{Label: "Domains", Href: "/console/domains", Sections: []string{"domains", "domain-detail"}},
+		{Label: "Inbound Email", Href: "/console/inbound-email", Sections: []string{"inbound-email"}},
+		{Label: "Stream Sources", Href: "/console/stream-sources", Sections: []string{"stream-sources"}},
+		{Label: "Webhooks", Href: "/console/webhooks", Sections: []string{"webhooks"}},
+	},
+	"agents": {
+		{Label: "Agents", Href: "/console/agents", Sections: []string{"agents", "agent-detail", "agent-conversation"}},
+		{Label: "Conversations", Href: "/console/conversations", Sections: []string{"conversations"}},
+		{Label: "Chat Inbound", Href: "/console/chat", Sections: []string{"chat"}},
+		{Label: "A2A Keys", Href: "/console/a2a-keys", Sections: []string{"a2a-keys"}},
+	},
+	"settings": {
+		{Label: "API Keys", Href: "/console/settings/api-keys", Sections: []string{"api-keys"}},
+		{Label: "Environments", Href: "/console/settings/environments", Sections: []string{"environments"}},
+	},
+}
+
+// resolveHub returns the owning sidebar hub key and contextual sub-tab strip
+// for a rendered page section.
+func resolveHub(section string) (string, []hubTab) {
+	for hub, defs := range hubDefinitions {
+		for _, d := range defs {
+			for _, s := range d.Sections {
+				if s == section {
+					if len(defs) <= 1 {
+						return hub, nil
+					}
+					tabs := make([]hubTab, len(defs))
+					for i, td := range defs {
+						active := false
+						for _, ts := range td.Sections {
+							if ts == section {
+								active = true
+								break
+							}
+						}
+						tabs[i] = hubTab{Label: td.Label, Href: td.Href, Active: active}
+					}
+					return hub, tabs
+				}
+			}
+		}
+	}
+	return section, nil
 }
 
 // fontFacesHTML returns a <style> tag declaring the locally-vendored IBM Plex
@@ -489,18 +554,19 @@ func (c *Console) resolveEnvName(ctx context.Context, scope domain.Scope) string
 
 // pageData is what the layout template binds for every full page.
 type pageData struct {
-	Title      string
-	Section    string
-	Nav        []navGroup
-	NavCounts  map[string]int // sidebar badge counts keyed by navEntry.BadgeKey
-	Scope      domain.Scope
-	EnvName    string // human-readable environment name (falls back to Scope.EnvID)
-	CSRF       string
-	ReadOnly   bool
-	Version    string // sidebar footer build label from internal/version
-	DagnatsURL string // sidebar "dagnats console ↗" external link target ("" hides the link target)
-	// HealthBanner is set while an active integration in this environment is
-	// failing (#101); nil otherwise.
+	Title        string
+	Section      string
+	ActiveHub    string   // owning sidebar hub key for Section
+	HubTabs      []hubTab // contextual sub-tabs for multi-view hubs
+	Nav          []navGroup
+	NavCounts    map[string]int // sidebar badge counts keyed by navEntry.BadgeKey
+	Scope        domain.Scope
+	EnvName      string // human-readable environment name (falls back to Scope.EnvID)
+	CSRF         string
+	ReadOnly     bool
+	Version      string // sidebar footer build label from internal/version
+	DagnatsURL   string // sidebar "dagnats console ↗" external link target ("" hides the link target)
+	CmdkInitial  cmdkResultsView
 	HealthBanner *healthBanner
 	Page         any
 }
@@ -607,18 +673,22 @@ func (c *Console) renderPage(
 	}
 	s, _ := sessionFromContext(r.Context())
 	scope, _ := domain.ScopeFromContext(r.Context())
+	activeHub, hubTabs := resolveHub(section)
 	data := pageData{
-		Title:      title,
-		Section:    section,
-		Nav:        navGroups,
-		NavCounts:  c.navCounts(r.Context(), scope),
-		Scope:      scope,
-		EnvName:    c.resolveEnvName(r.Context(), scope),
-		CSRF:       s.CSRF,
-		ReadOnly:   c.deps.ReadOnly,
-		Version:    version.Version,
-		DagnatsURL: c.deps.DagnatsConsoleURL,
-		Page:       page,
+		Title:       title,
+		Section:     section,
+		ActiveHub:   activeHub,
+		HubTabs:     hubTabs,
+		Nav:         navGroups,
+		NavCounts:   c.navCounts(r.Context(), scope),
+		Scope:       scope,
+		EnvName:     c.resolveEnvName(r.Context(), scope),
+		CSRF:        s.CSRF,
+		ReadOnly:    c.deps.ReadOnly,
+		Version:     version.Version,
+		DagnatsURL:  c.deps.DagnatsConsoleURL,
+		CmdkInitial: defaultCmdkView(),
+		Page:        page,
 	}
 	data.HealthBanner = c.failingBanner(r.Context(), scope)
 	var buf bytes.Buffer
