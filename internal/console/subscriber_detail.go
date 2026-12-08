@@ -110,12 +110,31 @@ type subscriberActivityView struct {
 
 // subscriberMessageRow is one row in the subscriber activity table.
 type subscriberMessageRow struct {
-	ID        string
-	Channel   string
-	Status    string
-	RunID     string
-	RunURL    string
-	CreatedAt string
+	ID           string
+	WorkflowName string
+	WorkflowURL  string
+	Channel      string
+	Status       string
+	StatusTone   tileTone
+	RunID        string
+	RunURL       string
+	ActivityURL  string
+	CreatedAt    string
+	RelativeTime string
+}
+
+// lookupSubscriber resolves a subscriber by internal ULID first, falling back
+// to external subscriberId so cross-links from Activity and Dashboard resolve
+// cleanly. Soft-deleted subscribers are treated as not found on both paths.
+func (c *Console) lookupSubscriber(ctx context.Context, scope domain.Scope, id string) (domain.Subscriber, error) {
+	sub, err := c.deps.Audience.GetSubscriberByID(ctx, scope, id)
+	if errors.Is(err, store.ErrNotFound) {
+		sub, err = c.deps.Audience.Get(ctx, scope, id)
+		if err == nil && sub.Deleted {
+			return domain.Subscriber{}, store.ErrNotFound
+		}
+	}
+	return sub, err
 }
 
 // serveSubscriberDetail renders GET /console/subscribers/{subscriberId}.
@@ -137,7 +156,7 @@ func (c *Console) serveSubscriberDetail(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	sub, err := c.deps.Audience.GetSubscriberByID(r.Context(), scope, id)
+	sub, err := c.lookupSubscriber(r.Context(), scope, id)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			c.serveNotFound(w, r)
@@ -213,30 +232,29 @@ func (c *Console) serveSubscriberDetail(w http.ResponseWriter, r *http.Request) 
 	c.renderPage(w, r, http.StatusOK, "subscriber-detail", title, view)
 }
 
-// buildSubscriberActivity fetches messages for a subscriber's activity tab.
+// buildSubscriberActivity fetches recent workflow runs for a subscriber's
+// activity tab, reusing buildActivityListView so every row carries resolved
+// workflow name, channel, status, and deep-links into the Activity debugger.
 func (c *Console) buildSubscriberActivity(r *http.Request, scope domain.Scope, subscriberID string) (subscriberActivityView, error) {
-	// Messages.List takes (scope, subscriberID, channel) — pass "" for all channels.
-	// The store query filters by subscriber_id and channel; empty channel means
-	// we need to query without channel filter. The store interface only supports
-	// exact channel match, so we pass a wildcard via notifications instead.
-	// Use the Notifications repo: filter by subscriberID across all channels.
-	f := store.NotificationFilter{
-		SubscriberID: subscriberID,
-	}
-	notifPage, err := c.deps.Notifications.List(r.Context(), scope, f, "", 50)
+	listView, err := c.buildActivityListView(r.Context(), scope, activityFilters{SubscriberID: subscriberID}, "", 50)
 	if err != nil {
 		return subscriberActivityView{}, err
 	}
 
-	rows := make([]subscriberMessageRow, 0, len(notifPage.Items))
-	for _, n := range notifPage.Items {
+	rows := make([]subscriberMessageRow, 0, len(listView.Rows))
+	for _, row := range listView.Rows {
 		rows = append(rows, subscriberMessageRow{
-			ID:        n.ID,
-			Channel:   "", // notifications don't carry channel; messages do
-			Status:    "",
-			RunID:     n.RunID,
-			RunURL:    c.runURL(n.RunID),
-			CreatedAt: n.CreatedAt,
+			ID:           row.ID,
+			WorkflowName: row.WorkflowName,
+			WorkflowURL:  row.WorkflowURL,
+			Channel:      row.Channel,
+			Status:       row.Status,
+			StatusTone:   row.StatusTone,
+			RunID:        row.RunID,
+			RunURL:       row.RunURL,
+			ActivityURL:  "/console/activity?subscriber=" + url.QueryEscape(subscriberID) + "&notification_id=" + url.QueryEscape(row.ID),
+			CreatedAt:    row.CreatedAt,
+			RelativeTime: row.RelativeTime,
 		})
 	}
 	return subscriberActivityView{Messages: rows}, nil
@@ -478,7 +496,7 @@ func (c *Console) handleSubscriberPreferencesPatch(w http.ResponseWriter, r *htt
 	}
 
 	// Resolve the subscriber's external ID from the internal ULID id.
-	sub, err := c.deps.Audience.GetSubscriberByID(r.Context(), scope, id)
+	sub, err := c.lookupSubscriber(r.Context(), scope, id)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			c.serveNotFound(w, r)
@@ -536,7 +554,7 @@ func (c *Console) handleSubscriberPreferencesPatch(w http.ResponseWriter, r *htt
 		}
 	}
 
-	c.redirect(w, r, "/console/subscribers/"+id+"?tab=preferences", http.StatusSeeOther)
+	c.redirect(w, r, "/console/subscribers/"+sub.ID+"?tab=preferences", http.StatusSeeOther)
 }
 
 // handleSubscriberChannels handles POST /console/subscribers/{subscriberId}/channels.
@@ -576,7 +594,7 @@ func (c *Console) handleSubscriberChannels(w http.ResponseWriter, r *http.Reques
 	}
 
 	// Resolve the subscriber's external ID from the internal ULID id.
-	sub, err := c.deps.Audience.GetSubscriberByID(r.Context(), scope, id)
+	sub, err := c.lookupSubscriber(r.Context(), scope, id)
 	if err != nil {
 		if errors.Is(err, store.ErrNotFound) {
 			c.serveNotFound(w, r)
@@ -592,7 +610,7 @@ func (c *Console) handleSubscriberChannels(w http.ResponseWriter, r *http.Reques
 	if providerID == "" {
 		// Missing provider_id: redirect back to the channels tab with an
 		// inline error rather than a raw text/plain response.
-		chanTabURL := "/console/subscribers/" + id + "?tab=channels"
+		chanTabURL := "/console/subscribers/" + sub.ID + "?tab=channels"
 		c.redirect(w, r, chanTabURL+"&error="+url.QueryEscape("provider_id is required"), http.StatusSeeOther)
 		return
 	}
@@ -633,5 +651,5 @@ func (c *Console) handleSubscriberChannels(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	c.redirect(w, r, "/console/subscribers/"+id+"?tab=channels", http.StatusSeeOther)
+	c.redirect(w, r, "/console/subscribers/"+sub.ID+"?tab=channels", http.StatusSeeOther)
 }

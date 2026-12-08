@@ -13,7 +13,7 @@
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/console/assets/ibm-plex-mono-400.3c5a451f9ec2.woff2") format("woff2");}
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/console/assets/ibm-plex-mono-500.756026ff72eb.woff2") format("woff2");}
 </style>
-  <link rel="stylesheet" href="/console/assets/app.cf36118a2918.css">
+  <link rel="stylesheet" href="/console/assets/app.e79d7db1e640.css">
 </head>
 <body class="console-login-body">
   <main class="console-login-card">

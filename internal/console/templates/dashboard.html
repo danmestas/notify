@@ -138,7 +138,7 @@
               <span class="activity-item-name-text">{{.WorkflowName}}</span>
               {{if eq .Status "failed"}}<span class="activity-tag activity-tag-dlq">DLQ</span>{{end}}
             </p>
-            <p class="activity-item-target">{{ uiIcon "arrow-right" }} {{if .SubscriberID}}{{.SubscriberID}}{{else}}—{{end}}</p>
+            <p class="activity-item-target">{{ uiIcon "arrow-right" }} {{if .SubscriberURL}}<a href="{{href .SubscriberURL}}" class="console-link">{{.SubscriberID}}</a>{{else if .SubscriberID}}{{.SubscriberID}}{{else}}—{{end}}</p>
           </div>
           {{if .Channel}}<span class="activity-item-channel">{{.Channel}}</span>{{end}}
           <span class="activity-item-time">{{.RelativeTime}}</span>

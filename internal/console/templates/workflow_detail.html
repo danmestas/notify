@@ -23,17 +23,19 @@
     {{end}}
   </div>
 
-  <div class="console-detail-grid">
+  {{/* Split-pane Workflow Studio: left sticky step pipeline, right live step editor */}}
+  <div class="wf-studio-grid" data-signals="{selectedStepId: {{if $page.Steps}}{{(index $page.Steps 0).StepID | jsEscape}}{{else}}''{{end}}}">
 
-    {{/* Left pane: step list */}}
-    <section class="console-card" aria-labelledby="wf-steps-heading" id="wf-step-list">
+    {{/* Left rail: step pipeline + add-step palette */}}
+    <section class="console-card wf-studio-rail" aria-labelledby="wf-steps-heading" id="wf-step-list">
       <h2 id="wf-steps-heading" class="console-card-title">Steps</h2>
       {{if $page.Steps}}
       <ol class="wf-step-list" role="list">
         {{range $i, $step := $page.Steps}}
-        <li class="wf-step-item" data-step-index="{{$i}}">
+        <li class="wf-step-item" data-step-index="{{$i}}"
+            data-class:is-selected="$selectedStepId === {{$step.StepID | jsEscape}}">
           <header class="wf-step-header" style="cursor:pointer"
-                  data-on:click="@get('{{base}}/console/api/fragments/workflow-step-editor/{{$page.TriggerIdentifier}}/{{$step.StepID}}')">
+                  data-on:click="$selectedStepId = {{$step.StepID | jsEscape}}; @get({{href $step.EditorURL | jsEscape}})">
             <span class="chip chip-step chip-step--{{$step.Type}}">{{$step.Type}}</span>
             <span class="wf-step-id"><code>{{$step.StepID}}</code></span>
             {{if $step.Name}}<span class="wf-step-name">{{$step.Name}}</span>{{end}}
@@ -56,10 +58,6 @@
               <button type="submit" class="btn-icon" title="Move down" aria-label="Move step down">{{ uiIcon "arrow-down" }}</button>
             </form>
             {{end}}
-            {{/* Two-step confirm, matching every other destructive action in the
-                 console. Scoped to this step id, not a page-level flag: a
-                 workflow has several steps and a shared flag would let a confirm
-                 raised for one delete another. */}}
             {{if eq $page.ConfirmDeleteStep $step.StepID}}
             <span class="wf-step-confirm-delete">
               Remove <strong>{{$step.StepID}}</strong>?
@@ -85,7 +83,7 @@
         {{end}}
       </ol>
       {{else}}
-      <p class="console-lede">No steps defined.</p>
+      <p class="console-lede">No steps defined yet. Add a step below to start building this workflow.</p>
       {{end}}
 
       {{if not $page.ReadOnly}}
@@ -104,7 +102,18 @@
       {{end}}
     </section>
 
-    {{/* Right pane: workflow config */}}
+    {{/* Right pane: step editor — auto-loads the first step on mount when steps exist */}}
+    <section class="console-card wf-studio-editor" aria-labelledby="wf-step-editor-heading">
+      <h2 id="wf-step-editor-heading" class="console-card-title">Step editor</h2>
+      <div id="workflow-step-editor"{{if $page.Steps}} data-init="@get({{href (index $page.Steps 0).EditorURL | jsEscape}})"{{end}}>
+        <p class="console-lede">Select a step to edit.</p>
+      </div>
+    </section>
+
+  </div>
+
+  {{/* Secondary workspace row: workflow configuration + version history */}}
+  <div class="wf-secondary-grid">
     <section class="console-card" aria-labelledby="wf-meta-heading">
       <h2 id="wf-meta-heading" class="console-card-title">Configuration</h2>
 
@@ -122,8 +131,8 @@
         <div class="form-row">
           <label class="form-label">Trigger identifier</label>
           <code id="wf-detail-ti" class="console-input-readonly">{{$page.TriggerIdentifier}}</code>
-          <button type="button" class="btn-icon" title="Copy"
-                  data-on:click="navigator.clipboard.writeText({{$page.TriggerIdentifier | jsEscape}})">⧉</button>
+          <button type="button" class="btn-icon" title="Copy" aria-label="Copy trigger identifier"
+                  data-on:click="navigator.clipboard.writeText({{$page.TriggerIdentifier | jsEscape}})">{{ uiIcon "copy" }}</button>
         </div>
         <div class="form-row">
           <label class="form-label" for="wf-payload-schema">Payload schema (JSON)</label>
@@ -162,8 +171,8 @@
         <div class="wf-meta-row">
           <dt>Trigger identifier</dt>
           <dd><code id="wf-detail-ti">{{$page.TriggerIdentifier}}</code>
-          <button type="button" class="btn-icon" title="Copy"
-                  data-on:click="navigator.clipboard.writeText({{$page.TriggerIdentifier | jsEscape}})">⧉</button></dd>
+          <button type="button" class="btn-icon" title="Copy" aria-label="Copy trigger identifier"
+                  data-on:click="navigator.clipboard.writeText({{$page.TriggerIdentifier | jsEscape}})">{{ uiIcon "copy" }}</button></dd>
         </div>
         <div class="wf-meta-row">
           <dt>Status</dt>
@@ -183,41 +192,25 @@
       {{end}}
     </section>
 
-  </div>
-
-  {{/* Step editor: Datastar patches #workflow-step-editor here on step-header click */}}
-  <section class="console-card" aria-labelledby="wf-step-editor-heading">
-    <h2 id="wf-step-editor-heading" class="console-card-title">Step editor</h2>
-    <div id="workflow-step-editor">
-      <p class="console-lede">Select a step to edit.</p>
-    </div>
-  </section>
-
-  {{/* Version history / rollback panel (Wave 2). Versions render newest-first;
-       the newest is "current" (no rollback control). Rolling back restores
-       that version's whole editable snapshot — steps, name, payload schema,
-       critical (migration 0028) — and re-registers its compiled DAG
-       byte-for-byte (authoring.Service.Rollback) via a two-step inline
-       confirm, matching the delete confirm's ?confirmDelete= idiom. */}}
-  {{if $page.VersionsAvailable}}
-  <section class="console-card" aria-labelledby="wf-versions-heading" id="wf-version-history">
-    <h2 id="wf-versions-heading" class="console-card-title">Version history</h2>
-    <details open>
-      <summary class="wf-step-controls-summary">{{len $page.Versions}} version(s)</summary>
-      {{if $page.Versions}}
-      <ol class="wf-step-list" role="list">
-        {{range $v := $page.Versions}}
-        <li class="wf-step-item">
-          <header class="wf-step-header">
-            <span class="wf-step-id"><code>v{{$v.Seq}}</code></span>
-            <span class="wf-step-name">published {{$v.RelTime}}</span>
-            {{if $v.Current}}
-            <span class="chip chip-success">current</span>
-            {{else if not $page.ReadOnly}}
-              {{if eq $page.ConfirmRollback $v.ID}}
-              <span class="console-confirm-label">Roll back to v{{$v.Seq}}? This restores the workflow to that version — steps, name, and settings — and re-registers it immediately.</span>
-              <a class="btn btn-outline" href="{{base}}/console/workflows/{{$page.TriggerIdentifier}}">Cancel</a>
-              <form method="POST" action="{{base}}/console/api/workflows/{{$page.TriggerIdentifier}}/rollback" style="display:inline">
+    {{if $page.VersionsAvailable}}
+    <section class="console-card" aria-labelledby="wf-versions-heading" id="wf-version-history">
+      <h2 id="wf-versions-heading" class="console-card-title">Version history</h2>
+      <details open>
+        <summary class="wf-step-controls-summary">{{len $page.Versions}} version(s)</summary>
+        {{if $page.Versions}}
+        <ol class="wf-step-list" role="list">
+          {{range $v := $page.Versions}}
+          <li class="wf-step-item">
+            <header class="wf-step-header">
+              <span class="wf-step-id"><code>v{{$v.Seq}}</code></span>
+              <span class="wf-step-name">published {{$v.RelTime}}</span>
+              {{if $v.Current}}
+              <span class="chip chip-success">current</span>
+              {{else if not $page.ReadOnly}}
+                {{if eq $page.ConfirmRollback $v.ID}}
+                <span class="console-confirm-label">Roll back to v{{$v.Seq}}? This restores the workflow to that version — steps, name, and settings — and re-registers it immediately.</span>
+                <a class="btn btn-outline" href="{{base}}/console/workflows/{{$page.TriggerIdentifier}}">Cancel</a>
+                <form method="POST" action="{{base}}/console/api/workflows/{{$page.TriggerIdentifier}}/rollback" style="display:inline">
                 <input type="hidden" name="csrf_token" value="{{$.CSRF}}">
                 <input type="hidden" name="versionId" value="{{$v.ID}}">
                 <button type="submit" class="btn btn-danger">Confirm roll back</button>
@@ -238,6 +231,7 @@
     </details>
   </section>
   {{end}}
+  </div>
 
   {{/* Refine with AI — opens the docked-copilot builder view seeded with this
        workflow (?slug=), where the operator chats to modify it and Keep writes
