@@ -34,9 +34,9 @@ params:
   # Home page (layouts/index.html). signal is the project's color on light
   # ground; signalDark is used on dark ground and on the delivery board.
   landing:
-    signal: "#2546d6"
-    signalDark: "#7f9bff"
-    description: "notify delivers your product's notifications in-app, by email, SMS, push and chat, from your own servers."
+    signal: "#1d5b96"
+    signalDark: "#64b2f0"
+    description: "notify is a self-hosted durable communications engine for in-app, email, SMS, push, chat, and verified inbound reply loops."
 
   # Default version for local dev; the Cloudflare build replaces this with the
   # latest release tag via scripts/sync-version.sh before Hugo runs.
