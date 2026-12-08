@@ -1,6 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "notify-docs",
+  "routes": [
+    {
+      "pattern": "notify-docs.craftdesign.group",
+      "custom_domain": true
+    }
+  ],
   "compatibility_date": "2026-04-25",
   "observability": {
     "enabled": true

@@ -37,7 +37,8 @@ All routes are under `/v1`, authenticated with `Authorization: ApiKey <key>`. Ev
 
 ## Documentation
 
-Full docs: https://github.com/danmestas/notify/tree/main/docs/site
+Full docs: https://notify-docs.craftdesign.group
+Source: https://github.com/danmestas/notify
 HEADER
 
 {
