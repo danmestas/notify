@@ -1422,11 +1422,11 @@ func TestIntegrations_DetailDrawerAutoFetchesWhenPreopened(t *testing.T) {
 		t.Fatal("could not isolate #integration-detail opening tag")
 	}
 	tag := body[start : idx+end+1]
-	if !strings.Contains(tag, "data-on-load") {
-		t.Errorf("#integration-detail has no data-on-load auto-fetch (#bug-3); tag:\n%s", tag)
+	if !strings.Contains(tag, "data-init") {
+		t.Errorf("#integration-detail has no data-init auto-fetch (#bug-3); tag:\n%s", tag)
 	}
 	if !strings.Contains(tag, "/console/api/fragments/integration-detail") {
-		t.Errorf("#integration-detail data-on-load does not fetch the detail fragment; tag:\n%s", tag)
+		t.Errorf("#integration-detail data-init does not fetch the detail fragment; tag:\n%s", tag)
 	}
 }
 

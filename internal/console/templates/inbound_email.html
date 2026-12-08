@@ -52,7 +52,7 @@
   {{/* Received-thread activity log. */}}
   <div class="console-card">
     <h2 class="console-card-title">Received threads</h2>
-    <div data-on-load="@get('{{base}}/console/api/fragments/inbound-email-list')">
+    <div data-init="@get('{{base}}/console/api/fragments/inbound-email-list')">
       {{template "inbound-email-tbody" $page.Fragment}}
     </div>
   </div>

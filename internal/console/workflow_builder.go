@@ -210,7 +210,8 @@ func (c *Console) serveWorkflowDetail(w http.ResponseWriter, r *http.Request) {
 		Title:    wf.Name,
 		Subtitle: fmt.Sprintf("Trigger identifier: %s", wf.TriggerIdentifier),
 		Tiles: []tile{
-			{Label: statusLabel, Count: 0, Tone: workflowStatusTone(wf.Active)},
+			{Label: statusLabel, HideCount: true, Tone: workflowStatusTone(wf.Active)},
+			{Label: "steps", Count: len(steps), Tone: toneInfo},
 		},
 	}
 	if err := header.validate(); err != nil {

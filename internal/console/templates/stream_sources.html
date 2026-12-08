@@ -73,7 +73,7 @@
   </div>
 
   {{/* Main list — server-rendered for the no-JS fallback, refreshed via @get. */}}
-  <div data-on-load="@get('{{base}}/console/api/fragments/stream-sources-list')">
+  <div data-init="@get('{{base}}/console/api/fragments/stream-sources-list')">
     {{template "stream-sources-tbody" $page.Fragment}}
   </div>
 </section>

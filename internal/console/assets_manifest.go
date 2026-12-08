@@ -24,10 +24,16 @@ var assetManifest = buildAssetManifest()
 func buildAssetManifest() map[string]string {
 	// logical name → embedded filename (same as the file on disk)
 	assets := map[string]string{
-		"app.css":     "assets/app.css",
-		"datastar.js": "assets/datastar.js.gz", // gzip-on-disk; logical name is .js
-		"theme.js":    "assets/theme.js",
-		"favicon.png": "assets/favicon.png",
+		"app.css":                 "assets/app.css",
+		"datastar.js":             "assets/datastar.js.gz", // gzip-on-disk; logical name is .js
+		"theme.js":                "assets/theme.js",
+		"favicon.png":             "assets/favicon.png",
+		"favicon.svg":             "assets/favicon.svg",
+		"ibm-plex-sans-400.woff2": "assets/fonts/ibm-plex-sans-latin-400.woff2",
+		"ibm-plex-sans-500.woff2": "assets/fonts/ibm-plex-sans-latin-500.woff2",
+		"ibm-plex-sans-600.woff2": "assets/fonts/ibm-plex-sans-latin-600.woff2",
+		"ibm-plex-mono-400.woff2": "assets/fonts/ibm-plex-mono-latin-400.woff2",
+		"ibm-plex-mono-500.woff2": "assets/fonts/ibm-plex-mono-latin-500.woff2",
 	}
 	m := make(map[string]string, len(assets))
 	for logical, embedPath := range assets {

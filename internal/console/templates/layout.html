@@ -3,8 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{.Title}} — notify console</title>
+  <title>{{.Title}} — Notify</title>
+  <link rel="icon" type="image/svg+xml" href="{{assetURL "favicon.svg"}}">
   <link rel="icon" type="image/png" href="{{assetURL "favicon.png"}}">
+  {{fontFaces}}
   <link rel="stylesheet" href="{{assetURL "app.css"}}">
   <script>
     // Apply the persisted theme before first paint to avoid the
@@ -32,15 +34,9 @@
 </head>
 <body class="console-shell">
   <aside class="console-sidebar">
-    {{/* Protocol wordmark in dagnats's current brand idiom: mono face, an
-         accented segment, and a muted "://" scheme tail. The retired piece is
-         the solid dot (.console-mark) -- dagnats deleted it and pins that
-         deletion with a test, so notify carrying one made the two consoles
-         disagree about their own family look. The bare "://" glyph stands in
-         when the rail collapses and the name is hidden. */}}
-    <a href="{{base}}/console/" class="console-brand">
-      <span class="console-name">noti<span class="console-name-accent">.fy</span><span class="console-name-scheme">://</span></span>
-      <span class="console-glyph" aria-hidden="true">://</span>
+    <a href="{{base}}/console/" class="console-brand" aria-label="Notify console home">
+      <img src="{{assetURL "favicon.svg"}}" width="24" height="24" alt="" class="console-brand-logo">
+      <span class="console-brand-name">Notify</span>
     </a>
     <nav class="console-nav" aria-label="primary">
       {{range .Nav}}{{if .Entries}}
@@ -68,7 +64,7 @@
         <span class="console-extlink-arrow" aria-hidden="true">{{ uiIcon "arrow-up-right" }}</span>
       </a>
       {{end}}
-      <p class="console-sidebar-version">notify {{.Version}} · :3000</p>
+      <p class="console-sidebar-version">notify {{.Version}}</p>
     </div>
   </aside>
 
@@ -90,7 +86,7 @@
                   data-attr:aria-expanded="$envMenuOpen ? 'true' : 'false'"
                   data-on:click="$envMenuOpen = !$envMenuOpen">
             <span class="console-env-dot" aria-hidden="true"></span>
-            <span class="console-env-name">{{if .Scope.EnvID}}{{.Scope.EnvID}}{{else}}production{{end}}</span>
+            <span class="console-env-name">{{if .EnvName}}{{.EnvName}}{{else if .Scope.EnvID}}{{.Scope.EnvID}}{{else}}production{{end}}</span>
             <span class="console-env-chevron" aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
             </span>
@@ -99,8 +95,9 @@
             <p class="console-env-menu-head">Environment</p>
             <span class="console-env-menu-item is-active" role="menuitemradio" aria-checked="true">
               <span class="console-env-dot" aria-hidden="true"></span>
-              {{if .Scope.EnvID}}{{.Scope.EnvID}}{{else}}production{{end}}
+              {{if .EnvName}}{{.EnvName}}{{else if .Scope.EnvID}}{{.Scope.EnvID}}{{else}}production{{end}}
             </span>
+            {{if .Scope.EnvID}}<p class="console-env-menu-meta">env {{.Scope.EnvID}}</p>{{end}}
             {{if .Scope.OrgID}}<p class="console-env-menu-meta">org {{.Scope.OrgID}}</p>{{end}}
             <div class="console-env-menu-sep" role="separator"></div>
             <form method="post" action="{{base}}/console/logout" class="console-logout" role="none">

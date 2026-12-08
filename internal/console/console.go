@@ -451,15 +451,23 @@ func (c *Console) Routes() http.Handler {
 	// sha256 of the embedded bytes (see assets_manifest.go).
 	r.Get(assetManifest["datastar.js"], serveGzAsset("datastar.js.gz",
 		"application/javascript; charset=utf-8", c.deps.DevMode))
-	// app.css now carries the bundled wordmark face as a data URI, so it is no
-	// longer "small enough to ship uncompressed" — base64 inflates the woff2
-	// ~33%, and gzip recovers most of that on the wire.
 	r.Get(assetManifest["app.css"], serveCompressedAsset("app.css",
 		"text/css; charset=utf-8", c.deps.DevMode))
 	r.Get(assetManifest["theme.js"], servePlainAsset("theme.js",
 		"application/javascript; charset=utf-8", c.deps.DevMode))
 	r.Get(assetManifest["favicon.png"], servePlainAsset("favicon.png",
 		"image/png", c.deps.DevMode))
+	r.Get(assetManifest["favicon.svg"], servePlainAsset("favicon.svg",
+		"image/svg+xml", c.deps.DevMode))
+	for logical, diskPath := range map[string]string{
+		"ibm-plex-sans-400.woff2": "fonts/ibm-plex-sans-latin-400.woff2",
+		"ibm-plex-sans-500.woff2": "fonts/ibm-plex-sans-latin-500.woff2",
+		"ibm-plex-sans-600.woff2": "fonts/ibm-plex-sans-latin-600.woff2",
+		"ibm-plex-mono-400.woff2": "fonts/ibm-plex-mono-latin-400.woff2",
+		"ibm-plex-mono-500.woff2": "fonts/ibm-plex-mono-latin-500.woff2",
+	} {
+		r.Get(assetManifest[logical], servePlainAsset(diskPath, "font/woff2", c.deps.DevMode))
+	}
 
 	r.Group(func(pr chi.Router) {
 		pr.Use(c.sessionMiddleware)

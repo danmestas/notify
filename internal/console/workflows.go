@@ -279,7 +279,7 @@ func (c *Console) serveWorkflowsList(w http.ResponseWriter, r *http.Request) {
 	view := workflowsPageView{
 		Header:               header,
 		Fragment:             frag,
-		Signals:              workflowsSignalsJSON(false),
+		Signals:              workflowsListSignalsJSON(false, frag.FilterQ, frag.FilterStatus, ""),
 		ReadOnly:             c.deps.ReadOnly,
 		AIConfigured:         c.aiBuilder != nil,
 		AIBuilderSuggestions: aiBuilderCreateSuggestions,
@@ -323,14 +323,15 @@ func (c *Console) serveWorkflowNew(w http.ResponseWriter, r *http.Request) {
 		c.serveError(w, r)
 		return
 	}
+	formTrigger := r.URL.Query().Get("trigger_identifier")
 	view := workflowsPageView{
 		Header:                header,
 		Fragment:              frag,
-		Signals:               workflowsSignalsJSON(!c.deps.ReadOnly),
+		Signals:               workflowsListSignalsJSON(!c.deps.ReadOnly, frag.FilterQ, frag.FilterStatus, formTrigger),
 		ReadOnly:              c.deps.ReadOnly,
 		FormError:             r.URL.Query().Get("error"),
 		FormName:              r.URL.Query().Get("name"),
-		FormTriggerIdentifier: r.URL.Query().Get("trigger_identifier"),
+		FormTriggerIdentifier: formTrigger,
 		AIConfigured:          c.aiBuilder != nil,
 		AIBuilderSuggestions:  aiBuilderCreateSuggestions,
 	}
@@ -377,7 +378,7 @@ func (c *Console) serveWorkflowDuplicate(w http.ResponseWriter, r *http.Request)
 	view := workflowsPageView{
 		Header:           header,
 		Fragment:         frag,
-		Signals:          workflowsSignalsJSON(false),
+		Signals:          workflowsListSignalsJSON(false, frag.FilterQ, frag.FilterStatus, ""),
 		ReadOnly:         c.deps.ReadOnly,
 		AIConfigured:     c.aiBuilder != nil,
 		ShowDuplicate:    !c.deps.ReadOnly,
@@ -417,13 +418,33 @@ func (c *Console) serveFragmentWorkflowsList(w http.ResponseWriter, r *http.Requ
 		http.Error(w, "list workflows failed", http.StatusInternalServerError)
 		return
 	}
-	html, err := renderFragment(c.ts.base, "workflows-tbody", fv)
+	tbodyHTML, err := renderFragment(c.ts.base, "workflows-tbody", fv)
 	if err != nil {
 		c.deps.Logger.Error("console: render workflows-tbody fragment", "err", err)
 		http.Error(w, "render failed", http.StatusInternalServerError)
 		return
 	}
-	c.patchHTML(w, r, html)
+	footerHTML, err := renderFragment(c.ts.base, "workflows-footer", fv)
+	if err != nil {
+		c.deps.Logger.Error("console: render workflows-footer fragment", "err", err)
+		http.Error(w, "render failed", http.StatusInternalServerError)
+		return
+	}
+	c.patchHTML(w, r, tbodyHTML+"\n"+footerHTML)
+}
+
+// workflowsListSignalsJSON marshals the Datastar v1 signals object for
+// workflows.html in one server-escaped JSON literal (replacing the legacy
+// Datastar v0 data-store attribute).
+func workflowsListSignalsJSON(newOpen bool, filterQ, filterStatus, formTrigger string) template.JS {
+	return jsonLiteral(map[string]any{
+		"workflowNewOpen":     newOpen,
+		"wfFilter":            filterQ,
+		"wfStatus":            filterStatus,
+		"wfConfirmDelete":     "",
+		"wfNewTrigger":        formTrigger,
+		"wfNewTriggerTouched": formTrigger != "",
+	})
 }
 
 // workflowsEmptyState returns the appropriate empty-state binding depending

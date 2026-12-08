@@ -16,10 +16,12 @@
   {{end}}
   {{end}}
 </tbody>
-{{/* Include the footer in this fragment so Datastar PatchElements updates
-     it by id whenever the tbody is patched by a filter or confirm-delete
-     action — keeping the matched-of-total count accurate without a full
-     page reload. */}}
+{{end}}
+
+{{/* Rendered outside <table> on initial page load (so the HTML parser never
+     foster-parents <p> above the table) and appended to the fragment response
+     so Datastar PatchElements updates both #workflows-tbody and #wf-footer-note. */}}
+{{define "workflows-footer"}}
 <p id="wf-footer-note" class="wf-footer-note">{{len .Rows}} of {{.Total}} workflows · click a row to open the editor</p>
 {{end}}
 

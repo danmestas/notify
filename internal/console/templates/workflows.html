@@ -1,27 +1,11 @@
 {{define "content"}}{{$page := .Page}}{{$frag := $page.Fragment}}
 {{/*
-  data-store seeds the Datastar signals. FilterQ/FilterStatus are piped
-  through the json func so each value is JSON-marshaled into the attribute:
-  even if a future change URL-reflects these (currently always empty on the
-  full-page load), a quote or angle bracket in the value cannot break out of
-  the data-store JSON. Do NOT inline these as bare "{{...}}" string literals.
-
-  workflowNewOpen is seeded server-side via $page.Signals (a real JSON
-  boolean, not the truthy string "false"): false on the list page, true on
-  /console/workflows/new. It drives the create slide-over's data-show so
-  opening the slide-over causes NO layout shift — the list page renders the
-  overlay hidden and the /new route just flips the signal.
-
-  wfNewTrigger/wfNewTriggerTouched drive the create form's Trigger-id
-  auto-slugify (L7): typing into Name derives a slug into Trigger id UNLESS
-  the operator has already typed into Trigger id directly (wfNewTriggerTouched
-  latches true on that field's first real input event — see the
-  data-on:input handlers below). Seeded from FormTriggerIdentifier so a
-  validation-error redirect that already carries a submitted trigger id
-  does not get silently overwritten by the derived slug.
+  data-signals seeds all Datastar v1 signals for the workflows list, filter
+  bar, inline delete confirmation, and create slide-over from Go-marshaled
+  JSON ($page.Signals) so quotes or angle brackets in values can never break
+  out of the attribute.
 */}}
 <section class="console-section"
-         data-store='{"wfFilter":{{$frag.FilterQ | json}},"wfStatus":{{$frag.FilterStatus | json}},"wfConfirmDelete":"","wfNewTrigger":{{$page.FormTriggerIdentifier | json}},"wfNewTriggerTouched":{{ne $page.FormTriggerIdentifier "" | json}}}'
          data-signals="{{$page.Signals}}">
   {{template "page-header" $page.Header}}
 
@@ -152,8 +136,6 @@
       {{template "workflows-tbody" $frag}}
     </table>
   </div>
-  {{/* The footer id is stable so Datastar PatchElements can update it from
-       the workflows-tbody fragment alongside the tbody when filters change. */}}
-  <p id="wf-footer-note" class="wf-footer-note">{{len $frag.Rows}} of {{$frag.Total}} workflows · click a row to open the editor</p>
+  {{template "workflows-footer" $frag}}
 </section>
 {{end}}

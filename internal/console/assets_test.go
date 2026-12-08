@@ -14,11 +14,15 @@ import (
 )
 
 // hashSegmentRE matches a hex content hash embedded in a fingerprinted URL,
-// e.g. "a1b2c3d4e5f6" in "/console/assets/app.a1b2c3d4e5f6.css".
-var hashSegmentRE = regexp.MustCompile(`/console/assets/[^.]+\.[0-9a-f]{12}\.[a-z]+$`)
+// e.g. "a1b2c3d4e5f6" in "/console/assets/app.a1b2c3d4e5f6.css" or ".woff2".
+var hashSegmentRE = regexp.MustCompile(`/console/assets/[^.]+\.[0-9a-f]{12}\.[a-z0-9]+$`)
 
 func TestAssetManifest_FingerprintedURLsContainHash(t *testing.T) {
-	for _, logical := range []string{"app.css", "datastar.js", "theme.js", "favicon.png"} {
+	for _, logical := range []string{
+		"app.css", "datastar.js", "theme.js", "favicon.png", "favicon.svg",
+		"ibm-plex-sans-400.woff2", "ibm-plex-sans-500.woff2", "ibm-plex-sans-600.woff2",
+		"ibm-plex-mono-400.woff2", "ibm-plex-mono-500.woff2",
+	} {
 		url := assetManifest[logical]
 		if url == "" {
 			t.Errorf("assetManifest[%q] is empty", logical)
@@ -49,7 +53,10 @@ func TestAssetManifest_DifferentContentProducesDifferentURLs(t *testing.T) {
 
 func TestAssetManifest_URLsAreStable(t *testing.T) {
 	// Calling assetURL twice must return the same value — no randomness.
-	for _, logical := range []string{"app.css", "datastar.js", "theme.js", "favicon.png"} {
+	for _, logical := range []string{
+		"app.css", "datastar.js", "theme.js", "favicon.png", "favicon.svg",
+		"ibm-plex-sans-400.woff2", "ibm-plex-mono-400.woff2",
+	} {
 		first := assetURL(logical)
 		second := assetURL(logical)
 		if first != second {
@@ -62,9 +69,15 @@ func TestAssetRoutes_HashedURLReturns200WithImmutableCache(t *testing.T) {
 	tc := newTestConsole(t)
 
 	for logical, contentType := range map[string]string{
-		"app.css":     "text/css",
-		"theme.js":    "application/javascript",
-		"favicon.png": "image/png",
+		"app.css":                 "text/css",
+		"theme.js":                "application/javascript",
+		"favicon.png":             "image/png",
+		"favicon.svg":             "image/svg+xml",
+		"ibm-plex-sans-400.woff2": "font/woff2",
+		"ibm-plex-sans-500.woff2": "font/woff2",
+		"ibm-plex-sans-600.woff2": "font/woff2",
+		"ibm-plex-mono-400.woff2": "font/woff2",
+		"ibm-plex-mono-500.woff2": "font/woff2",
 	} {
 		url := assetManifest[logical]
 		rr := tc.get(t, url, nil)

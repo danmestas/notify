@@ -59,7 +59,7 @@
   </div>
 
   {{/* Main table */}}
-  <div data-on-load="@get('{{base}}/console/api/fragments/webhooks-list')">
+  <div data-init="@get('{{base}}/console/api/fragments/webhooks-list')">
     {{template "webhooks-tbody" $page.Fragment}}
   </div>
 </section>

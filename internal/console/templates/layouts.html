@@ -43,7 +43,7 @@
   </div>
 
   {{/* Main table */}}
-  <div data-on-load="@get('{{base}}/console/api/fragments/layouts-list')">
+  <div data-init="@get('{{base}}/console/api/fragments/layouts-list')">
     {{template "layouts-tbody" $page.Fragment}}
   </div>
 </section>
