@@ -278,3 +278,31 @@ func TestLayoutHTML_EmitsHashedAssetURLs(t *testing.T) {
 		t.Errorf("layout HTML still contains bare unversioned '/console/assets/theme.js'")
 	}
 }
+
+// TestCSS_FontSizesUseTypeScale pins app.css to the 6-step --text-* scale
+// (plus root 100% and relative 0.9em for inline code) so ad-hoc decimal
+// font-sizes cannot accumulate across components.
+func TestCSS_FontSizesUseTypeScale(t *testing.T) {
+	tc := newTestConsole(t)
+	rr := tc.get(t, assetManifest["app.css"], nil)
+	if rr.Code != http.StatusOK {
+		t.Fatalf("GET app.css: status = %d, want 200", rr.Code)
+	}
+	allowed := map[string]bool{
+		"var(--text-xs)":   true,
+		"var(--text-sm)":   true,
+		"var(--text-base)": true,
+		"var(--text-md)":   true,
+		"var(--text-lg)":   true,
+		"var(--text-xl)":   true,
+		"0.9em":            true,
+		"100%":             true,
+	}
+	re := regexp.MustCompile(`font-size:\s*([^;}\n]+)`)
+	for _, m := range re.FindAllStringSubmatch(rr.Body.String(), -1) {
+		val := strings.TrimSpace(m[1])
+		if !allowed[val] {
+			t.Errorf("app.css uses ad-hoc font-size %q — use one of the --text-* scale tokens", val)
+		}
+	}
+}
