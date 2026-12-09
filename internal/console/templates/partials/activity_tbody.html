@@ -34,7 +34,11 @@
     {{end}}
   </td>
   <td class="activity-col-subscriber">
+    {{if .SubscriberURL}}
+    <a class="activity-subscriber-link console-link" href="{{href .SubscriberURL}}" onclick="event.stopPropagation()"><code class="activity-monospace">{{.SubscriberID}}</code></a>
+    {{else}}
     <code class="activity-monospace">{{.SubscriberID}}</code>
+    {{end}}
   </td>
   <td class="activity-col-transaction">
     <code class="activity-monospace activity-truncate" title="{{.TransactionID}}">{{.TransactionIDShort}}</code>

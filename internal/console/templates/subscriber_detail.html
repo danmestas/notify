@@ -153,13 +153,38 @@
         <table class="console-table" aria-label="Subscriber activity">
           <thead>
             <tr>
+              <th scope="col">Status</th>
+              <th scope="col">Workflow</th>
+              <th scope="col">Channel</th>
               <th scope="col">Run ID</th>
               <th scope="col">Created</th>
+              <th scope="col"><span class="sr-only">Inspect</span></th>
             </tr>
           </thead>
           <tbody>
             {{range $page.Activity.Messages}}
             <tr>
+              <td>
+                {{if .Status}}
+                <span class="activity-status-chip activity-status-chip--{{.Status}}">{{.Status}}</span>
+                {{else}}
+                <span class="activity-status-chip activity-status-chip--unknown">—</span>
+                {{end}}
+              </td>
+              <td>
+                {{if .WorkflowURL}}
+                <a class="console-link" href="{{href .WorkflowURL}}">{{.WorkflowName}}</a>
+                {{else}}
+                <span>{{if .WorkflowName}}{{.WorkflowName}}{{else}}—{{end}}</span>
+                {{end}}
+              </td>
+              <td>
+                {{if .Channel}}
+                <span class="activity-channel-badge activity-channel-badge--{{.Channel}}">{{.Channel}}</span>
+                {{else}}
+                <span class="console-muted">—</span>
+                {{end}}
+              </td>
               <td>
                 {{if .RunURL}}
                 <a href="{{.RunURL}}" target="_blank" rel="noopener noreferrer" class="subscriber-run-link">
@@ -169,7 +194,12 @@
                 <code class="console-muted">{{if .RunID}}{{.RunID}}{{else}}—{{end}}</code>
                 {{end}}
               </td>
-              <td><span class="console-muted">{{.CreatedAt}}</span></td>
+              <td><span class="console-muted" title="{{.CreatedAt}}">{{if .RelativeTime}}{{.RelativeTime}}{{else}}{{.CreatedAt}}{{end}}</span></td>
+              <td>
+                {{if .ActivityURL}}
+                <a href="{{href .ActivityURL}}" class="btn btn-outline btn-sm">Inspect</a>
+                {{end}}
+              </td>
             </tr>
             {{end}}
           </tbody>

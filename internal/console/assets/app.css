@@ -4192,7 +4192,78 @@ pre.console-textarea-mono {
   .ai-copilot-resize { display: none; }
 }
 
-/* ===== workflow editor (W2-A4) ============================================ */
+/* ===== workflow editor (W2-A4 + Split-Pane Studio) ======================== */
+
+.wf-studio-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+.wf-studio-rail {
+  position: sticky;
+  top: 72px;
+}
+.wf-studio-editor {
+  min-width: 0;
+}
+.wf-secondary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+.wf-step-item.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+@media (max-width: 960px) {
+  .wf-studio-grid { grid-template-columns: 1fr; }
+  .wf-studio-rail { position: static; }
+}
+
+/* ----- linked activity debugger & delivery timeline ----- */
+.activity-subscriber-link {
+  text-decoration: none;
+}
+.activity-subscriber-link .activity-monospace {
+  color: var(--accent);
+}
+.activity-subscriber-link:hover .activity-monospace {
+  text-decoration: underline;
+}
+.activity-timeline {
+  position: relative;
+  padding-left: 14px;
+  border-left: 2px solid var(--border);
+  margin-left: 4px;
+}
+.activity-timeline-item {
+  position: relative;
+}
+.activity-timeline-item::before {
+  content: "";
+  position: absolute;
+  left: -20px;
+  top: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid var(--surface-2);
+}
+.activity-timeline-time {
+  margin-left: auto;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.activity-detail-message-subject {
+  margin: 4px 0 2px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
 
 .wf-step-actions {
   display: flex;

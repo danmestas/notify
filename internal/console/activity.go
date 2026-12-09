@@ -38,8 +38,9 @@ const (
 type activityView struct {
 	Header   pageHeader
 	Filters  activityFilters
-	Signals  template.JS      // server-marshaled Datastar signals (see signalsJSON)
-	Fragment activityListView // initial fragment inlined on first render
+	Signals  template.JS        // server-marshaled Datastar signals (see signalsJSON)
+	Fragment activityListView   // initial fragment inlined on first render
+	Detail   activityDetailView // pre-loaded when ?notification_id= is supplied
 }
 
 // signalsJSON marshals the filter values into the Datastar signals object
@@ -112,6 +113,7 @@ type activityRow struct {
 	// workflow no longer exists (deleted) so the template renders plain text.
 	WorkflowURL        string
 	SubscriberID       string
+	SubscriberURL      string
 	TransactionID      string
 	TransactionIDShort string // first 26 chars for display
 	Channel            string // derived from first message (best-effort)
@@ -131,19 +133,13 @@ type activityDetailView struct {
 	// WorkflowName is the resolved human-readable name for
 	// Notification.WorkflowID; falls back to the raw id when the workflow no
 	// longer exists.
-	WorkflowName string
-	// WorkflowURL links to the workflow's editor page; empty when the
-	// workflow no longer exists (deleted) so the template renders plain text.
-	WorkflowURL string
-	// PayloadText is the notification payload rendered as a UTF-8 string so
-	// that html/template emits it verbatim. Notification.Payload is a
-	// json.RawMessage ([]byte); html/template renders []byte as its decimal
-	// byte-slice representation ([123 34 …]) rather than as JSON text.
-	// The handler populates this field with string(Notification.Payload).
-	PayloadText string
-	Messages    []domain.Message
-	RunURL      string // empty when DagnatsConsoleURL is unset
-	Empty       bool   // true when no notification is selected or found
+	WorkflowName  string
+	WorkflowURL   string
+	SubscriberURL string
+	PayloadText   string
+	Messages      []domain.Message
+	RunURL        string // empty when DagnatsConsoleURL is unset
+	Empty         bool   // true when no notification is selected or found
 	// CSRF is the session token for the inline Resend form (W4 #55). Empty
 	// when no session (renderEmpty path) — the form is only shown for a
 	// selected notification.
@@ -319,12 +315,17 @@ func (c *Console) buildActivityRow(n domain.Notification, msgs []domain.Message,
 	if name == "" {
 		name = n.WorkflowID
 	}
+	subURL := ""
+	if n.SubscriberID != "" {
+		subURL = "/console/subscribers/" + url.PathEscape(n.SubscriberID)
+	}
 	return activityRow{
 		ID:                 n.ID,
 		WorkflowID:         n.WorkflowID,
 		WorkflowName:       name,
 		WorkflowURL:        workflowURL,
 		SubscriberID:       n.SubscriberID,
+		SubscriberURL:      subURL,
 		TransactionID:      n.TransactionID,
 		TransactionIDShort: shortTxID(n.TransactionID),
 		Channel:            channel,
@@ -489,11 +490,13 @@ func (c *Console) serveActivityPage(w http.ResponseWriter, r *http.Request) {
 		c.deps.Logger.Error("console: activity header", "err", err)
 		header = pageHeader{Title: "Activity"}
 	}
+	detail := c.loadActivityDetailView(r, scope, r.URL.Query().Get("notification_id"))
 	c.renderPage(w, r, http.StatusOK, "activity", "Activity", activityView{
 		Header:   header,
 		Filters:  filters,
 		Signals:  filters.signalsJSON(),
 		Fragment: listView,
+		Detail:   detail,
 	})
 }
 
@@ -629,49 +632,49 @@ func (c *Console) serveFragmentActivityDetail(w http.ResponseWriter, r *http.Req
 		}
 	}
 
-	renderEmpty := func() {
-		html, err := renderFragment(c.ts.base, "activity-detail-panel",
-			activityDetailView{Empty: true})
-		if err != nil {
-			c.deps.Logger.Error("console: render empty detail panel", "err", err)
-			http.Error(w, "render failed", http.StatusInternalServerError)
-			return
-		}
-		c.patchHTML(w, r, html)
-	}
-
-	if notifID == "" {
-		renderEmpty()
+	detail := c.loadActivityDetailView(r, scope, notifID)
+	html, err := renderFragment(c.ts.base, "activity-detail-panel", detail)
+	if err != nil {
+		c.deps.Logger.Error("console: render detail panel", "err", err)
+		http.Error(w, "render failed", http.StatusInternalServerError)
 		return
 	}
+	c.patchHTML(w, r, html)
+}
 
+// loadActivityDetailView builds an activityDetailView for notifID, returning
+// Empty:true when notifID is blank or not found in scope.
+func (c *Console) loadActivityDetailView(r *http.Request, scope domain.Scope, notifID string) activityDetailView {
+	if notifID == "" {
+		return activityDetailView{Empty: true}
+	}
 	n, err := c.deps.Notifications.Get(r.Context(), scope, notifID)
 	if err != nil {
 		c.deps.Logger.Warn("console: activity detail get notification",
 			"id", notifID, "err", err)
-		renderEmpty()
-		return
+		return activityDetailView{Empty: true}
 	}
-
 	msgs, err := c.fetchMessagesForNotification(r.Context(), scope, n)
 	if err != nil {
 		c.deps.Logger.Warn("console: activity detail fetch messages",
 			"notification_id", n.ID, "err", err)
 		msgs = nil
 	}
-
 	s, _ := sessionFromContext(r.Context())
-	// resendRunURL is the deep-link to the new run minted by a just-completed
-	// resend (the handler 303-redirects here with ?resendRun=<run_id>).
 	resendRunURL := ""
 	if rid := r.URL.Query().Get("resendRun"); rid != "" {
 		resendRunURL = c.runURL(rid)
 	}
 	wfName, wfURL := c.workflowInfo(r.Context(), scope, n.WorkflowID)
-	html, err := renderFragment(c.ts.base, "activity-detail-panel", activityDetailView{
+	subURL := ""
+	if n.SubscriberID != "" {
+		subURL = "/console/subscribers/" + url.PathEscape(n.SubscriberID)
+	}
+	return activityDetailView{
 		Notification:  n,
 		WorkflowName:  wfName,
 		WorkflowURL:   wfURL,
+		SubscriberURL: subURL,
 		PayloadText:   string(n.Payload),
 		Messages:      msgs,
 		RunURL:        c.runURL(n.RunID),
@@ -681,13 +684,7 @@ func (c *Console) serveFragmentActivityDetail(w http.ResponseWriter, r *http.Req
 		ConfirmResend: r.URL.Query().Get("confirmResend") == "true",
 		ResendRunURL:  resendRunURL,
 		ResendError:   r.URL.Query().Get("resendError"),
-	})
-	if err != nil {
-		c.deps.Logger.Error("console: render detail panel", "err", err)
-		http.Error(w, "render failed", http.StatusInternalServerError)
-		return
 	}
-	c.patchHTML(w, r, html)
 }
 
 // handleNotificationResend handles POST /console/activity/{id}/resend

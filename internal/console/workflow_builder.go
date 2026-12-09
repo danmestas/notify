@@ -46,6 +46,9 @@ type workflowDetailStepView struct {
 	Name string
 	// ControlValuesJSON is the pretty-printed controlValues for display.
 	ControlValuesJSON string
+	// EditorURL is the server-escaped fragment path for loading this step's
+	// editor via Datastar @get.
+	EditorURL string
 }
 
 // workflowEditorView is what workflow_detail.html binds in Wave 2.
@@ -196,6 +199,10 @@ func (c *Console) serveWorkflowDetail(w http.ResponseWriter, r *http.Request) {
 		c.deps.Logger.Error("console: decode workflow steps", "slug", slug, "err", err)
 		c.serveError(w, r)
 		return
+	}
+	for i := range steps {
+		steps[i].EditorURL = "/console/api/fragments/workflow-step-editor/" +
+			url.PathEscape(wf.TriggerIdentifier) + "/" + url.PathEscape(steps[i].StepID)
 	}
 
 	schemaJSON := prettyJSON(wf.PayloadSchema)
