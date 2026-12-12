@@ -1806,8 +1806,10 @@ a.activity-item-run { color: var(--accent); }
    on the text baseline at the surrounding font size; the stroke inherits the
    text colour, so they adapt to the active theme automatically. */
 .ui-icon,
+svg[viewBox="0 0 24 24"]:not([width]):not([class]),
 .btn svg,
 .btn-icon svg,
+.wf-conditions-legend svg,
 .console-slideover-close svg,
 .integration-close-btn svg,
 .console-extlink-arrow svg,
@@ -4705,7 +4707,12 @@ input[type="checkbox"]::before {
    custom fields. The row is horizontal: the operand selects stay at a fixed
    width and the free-text field/value absorb the remaining space. */
 .wf-conditions { border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-3); }
-.wf-conditions-legend { padding: 0 var(--space-2); }
+.wf-conditions-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--space-2);
+}
 .wf-conditions-hint { margin: 0 0 var(--space-3); }
 .wf-condition-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); margin-bottom: var(--space-2); }
 .wf-condition-on, .wf-condition-operator { flex: 0 0 auto; min-width: 8rem; }
