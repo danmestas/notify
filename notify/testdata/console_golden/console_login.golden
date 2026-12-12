@@ -13,7 +13,7 @@
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:400;font-display:swap;src:url("/console/assets/ibm-plex-mono-400.3c5a451f9ec2.woff2") format("woff2");}
 @font-face{font-family:"IBM Plex Mono";font-style:normal;font-weight:500;font-display:swap;src:url("/console/assets/ibm-plex-mono-500.756026ff72eb.woff2") format("woff2");}
 </style>
-  <link rel="stylesheet" href="/console/assets/app.91973b769f71.css">
+  <link rel="stylesheet" href="/console/assets/app.7bd2d1473f2e.css">
 </head>
 <body class="console-login-body">
   <main class="console-login-card">
@@ -38,7 +38,7 @@
                 aria-pressed="false" aria-controls="api_key"
                 aria-label="Show API key">Show</button>
       </div>
-      <button type="submit" class="btn btn-primary">Sign in</button>
+      <button type="submit" id="login_submit" class="btn btn-primary">Sign in</button>
     </form>
     <script>
       
@@ -46,14 +46,24 @@
       (function () {
         var btn = document.getElementById("api_key_toggle");
         var input = document.getElementById("api_key");
-        if (!btn || !input) return;
-        btn.addEventListener("click", function () {
-          var show = input.type === "password";
-          input.type = show ? "text" : "password";
-          btn.setAttribute("aria-pressed", show ? "true" : "false");
-          btn.setAttribute("aria-label", show ? "Hide API key" : "Show API key");
-          btn.textContent = show ? "Hide" : "Show";
-        });
+        if (btn && input) {
+          btn.addEventListener("click", function () {
+            var show = input.type === "password";
+            input.type = show ? "text" : "password";
+            btn.setAttribute("aria-pressed", show ? "true" : "false");
+            btn.setAttribute("aria-label", show ? "Hide API key" : "Show API key");
+            btn.textContent = show ? "Hide" : "Show";
+          });
+        }
+        var submitBtn = document.getElementById("login_submit");
+        var form = submitBtn && submitBtn.form;
+        if (form && submitBtn) {
+          form.addEventListener("submit", function () {
+            submitBtn.disabled = true;
+            submitBtn.setAttribute("aria-busy", "true");
+            submitBtn.textContent = "Signing in…";
+          });
+        }
       })();
     </script>
     <p class="console-login-hint">

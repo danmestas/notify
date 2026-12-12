@@ -2,7 +2,7 @@
 <section class="console-section dashboard">
   <header class="dashboard-head">
     <div>
-      <h2 class="dashboard-title">Delivery health</h2>
+      <h1 class="dashboard-title">Delivery health</h1>
       <p class="dashboard-subtitle">
         Across the <strong>{{if $page.EnvName}}{{$page.EnvName}}{{else}}production{{end}}</strong> environment · {{$page.DateLine}}
       </p>
@@ -64,7 +64,7 @@
     </article>
 
     {{/* Errors */}}
-    <article class="kpi-card kpi-card-danger">
+    <article class="kpi-card{{if gt $page.Cards.Errors.Count 0}} kpi-card-danger{{end}}">
       <div class="kpi-card-head">
         <span class="kpi-card-label">Errors · 24h</span>
         <span class="kpi-card-glyph" aria-hidden="true">
@@ -73,7 +73,7 @@
       </div>
       <p class="kpi-card-value">{{$page.Cards.Errors.Count}}</p>
       <p class="kpi-card-note">
-        {{if $page.Cards.Errors.DLQURL}}<a href="{{$page.Cards.Errors.DLQURL}}" target="_blank" rel="noopener" class="kpi-link-danger">Open DLQ in dagnats {{ uiIcon "arrow-up-right" }}</a>{{else}}<span class="kpi-link-danger">DLQ in dagnats</span>{{end}}
+        {{if $page.Cards.Errors.DLQURL}}<a href="{{$page.Cards.Errors.DLQURL}}" target="_blank" rel="noopener"{{if gt $page.Cards.Errors.Count 0}} class="kpi-link-danger"{{end}}>Open DLQ in dagnats {{ uiIcon "arrow-up-right" }}</a>{{else}}<span{{if gt $page.Cards.Errors.Count 0}} class="kpi-link-danger"{{end}}>DLQ in dagnats</span>{{end}}
       </p>
     </article>
   </div>
@@ -90,14 +90,16 @@
           {{/* Channel pills filter the live deliveries strip below via a
                Datastar @get → PatchElements SSE round-trip (the same
                #dashboard-kpis fragment the chart's counts come from). */}}
+          {{if $page.Chart.Lines}}
           <div class="pill-group" role="group" aria-label="Filter deliveries by channel">
             <button type="button" class="pill pill-channel"
                     data-on:click="@get('{{base}}/console/api/fragments/dashboard-kpis')">all</button>
             {{range $page.Chart.Lines}}
             <button type="button" class="pill pill-channel {{.Class}}"
-                    data-on:click="@get('{{base}}/console/api/fragments/dashboard-kpis?channel={{.Channel}}')"><span class="kpi-dot {{.Class}}" aria-hidden="true"></span>{{.Channel}}</button>
+                    data-on:click="@get('{{base}}/console/api/fragments/dashboard-kpis?channel={{.Channel}}')"><span class="kpi-dot {{.Class}}" aria-hidden="true"></span>{{channelLabel .Channel}}</button>
             {{end}}
           </div>
+          {{end}}
           <div class="pill-group seg" role="group" aria-label="Time range">
             <a href="{{base}}/console/?range=24h" class="pill seg-item{{if eq $page.Range "24h"}} is-active{{end}}">24h</a>
             <a href="{{base}}/console/?range=7d" class="pill seg-item{{if or (eq $page.Range "7d") (eq $page.Range "")}} is-active{{end}}">7d</a>

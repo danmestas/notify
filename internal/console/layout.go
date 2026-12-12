@@ -180,6 +180,7 @@ func staticFuncMap() template.FuncMap {
 		// skipReasonLabel turns a stored skip reason into operator-facing text.
 		// The stored values are stable identifiers; the wording is presentation.
 		"skipReasonLabel": skipReasonLabel,
+		"channelLabel":    channelLabel,
 		"jsEscape":        jsEscapeStringLiteral,
 		"json":            jsonLiteral,
 		// not negates a boolean; used in templates that cannot use "if not x"

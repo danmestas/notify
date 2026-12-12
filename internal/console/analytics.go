@@ -242,12 +242,19 @@ func (c *Console) buildAnalyticsKPIView(
 	if r == nil {
 		panic("buildAnalyticsKPIView: r is nil")
 	}
-	now := time.Now().UTC()
 	f := store.AnalyticsFilter{WorkflowID: workflowID}
 	series, err := c.deps.Analytics.DeliveriesOverTime(r.Context(), scope, f)
 	if err != nil {
 		return analyticsKPIView{}, fmt.Errorf("deliveries over time: %w", err)
 	}
+	return c.buildAnalyticsKPIViewFromSeries(r, scope, rang, workflowID, series, time.Now().UTC())
+}
+
+func (c *Console) buildAnalyticsKPIViewFromSeries(
+	r *http.Request, scope domain.Scope, rang analyticsRange, workflowID string,
+	series []domain.DeliveryDayCount, now time.Time,
+) (analyticsKPIView, error) {
+	f := store.AnalyticsFilter{WorkflowID: workflowID}
 	days := rang.days()
 	daySet := make(map[string]struct{}, days)
 	for i := 0; i < days; i++ {
@@ -301,11 +308,20 @@ func (c *Console) buildAnalyticsChartsView(
 	if err != nil {
 		return analyticsChartsView{}, fmt.Errorf("deliveries over time: %w", err)
 	}
+	return c.buildAnalyticsChartsViewFromSeries(r, scope, rang, activeChannels, workflowID, series, time.Now().UTC())
+}
+
+func (c *Console) buildAnalyticsChartsViewFromSeries(
+	r *http.Request, scope domain.Scope,
+	rang analyticsRange, activeChannels map[string]bool, workflowID string,
+	series []domain.DeliveryDayCount, now time.Time,
+) (analyticsChartsView, error) {
+	f := store.AnalyticsFilter{WorkflowID: workflowID}
 	runsSeries, err := c.deps.Analytics.RunsOverTime(r.Context(), scope, f)
 	if err != nil {
 		return analyticsChartsView{}, fmt.Errorf("runs over time: %w", err)
 	}
-	v := buildAnalyticsCharts(series, runsSeries, rang, activeChannels, time.Now().UTC())
+	v := buildAnalyticsCharts(series, runsSeries, rang, activeChannels, now)
 	v.WorkflowID = workflowID
 	v.Signals = analyticsSignalsJSON(rang, workflowID, true)
 	return v, nil
@@ -546,14 +562,21 @@ func (c *Console) servePageAnalytics(w http.ResponseWriter, r *http.Request) {
 	}
 	rang := parseAnalyticsRange(r.URL.Query().Get("range"))
 	workflowID := r.URL.Query().Get("workflow_id")
+	now := time.Now().UTC()
 
-	kpis, err := c.buildAnalyticsKPIView(r, scope, rang, workflowID)
+	series, err := c.deps.Analytics.DeliveriesOverTime(r.Context(), scope, store.AnalyticsFilter{WorkflowID: workflowID})
+	if err != nil {
+		c.deps.Logger.Error("console: analytics series", "err", err)
+		c.serveError(w, r)
+		return
+	}
+	kpis, err := c.buildAnalyticsKPIViewFromSeries(r, scope, rang, workflowID, series, now)
 	if err != nil {
 		c.deps.Logger.Error("console: analytics kpis", "err", err)
 		c.serveError(w, r)
 		return
 	}
-	charts, err := c.buildAnalyticsChartsView(r, scope, rang, nil, workflowID)
+	charts, err := c.buildAnalyticsChartsViewFromSeries(r, scope, rang, nil, workflowID, series, now)
 	if err != nil {
 		c.deps.Logger.Error("console: analytics charts", "err", err)
 		c.serveError(w, r)

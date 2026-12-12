@@ -80,7 +80,7 @@
               aria-label="Open navigation" aria-controls="console-sidebar" aria-expanded="false">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <h1 class="console-topbar-title" title="{{.Title}}">{{.Title}}</h1>
+      <span class="console-topbar-title" title="{{.Title}}">{{.Title}}</span>
       <button type="button" id="cmdk-trigger" class="console-search-trigger"
               aria-label="Search workflows, subscribers, pages" aria-haspopup="dialog" aria-controls="cmdk-overlay">
         <span class="console-search-icon" aria-hidden="true">
@@ -90,7 +90,9 @@
         <kbd class="console-search-kbd" aria-hidden="true">⌘K</kbd>
       </button>
       <div class="console-topbar-utils">
-        <div class="console-env" data-signals="{envMenuOpen: false}">
+        <div class="console-env" data-signals="{envMenuOpen: false}"
+             data-on:click__outside="$envMenuOpen = false"
+             data-on:keydown__window="evt.key === 'Escape' && ($envMenuOpen = false)">
           <button type="button" class="console-env-trigger" aria-haspopup="menu"
                   data-attr:aria-expanded="$envMenuOpen ? 'true' : 'false'"
                   data-on:click="$envMenuOpen = !$envMenuOpen">
@@ -109,6 +111,7 @@
             {{if .Scope.EnvID}}<p class="console-env-menu-meta">env {{.Scope.EnvID}}</p>{{end}}
             {{if .Scope.OrgID}}<p class="console-env-menu-meta">org {{.Scope.OrgID}}</p>{{end}}
             <div class="console-env-menu-sep" role="separator"></div>
+            <a href="{{base}}/console/settings/environments" class="console-env-menu-action" role="menuitem">Manage environments</a>
             <form method="post" action="{{base}}/console/logout" class="console-logout" role="none">
               <input type="hidden" name="csrf_token" value="{{.CSRF}}">
               <button type="submit" class="console-env-menu-action" role="menuitem">Sign out</button>

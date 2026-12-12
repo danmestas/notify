@@ -43,9 +43,10 @@
       <li>
         <button type="button"
                 class="analytics-channel-toggle{{if $active}} is-active{{end}}"
+                data-channel="{{.}}"
                 data-on:click="$analyticsChannels = $analyticsChannels === {{. | jsEscape}} ? '' : {{. | jsEscape}}; @get('{{base}}/console/api/fragments/analytics-charts')"
                 aria-pressed="{{if $active}}true{{else}}false{{end}}">
-          {{.}}
+          {{channelLabel .}}
         </button>
       </li>
       {{end}}
@@ -79,7 +80,7 @@
     <ul class="analytics-bar-chart" role="list" aria-label="Delivery counts per channel">
       {{range .ByChannelChart.Bars}}
       <li class="analytics-bar-row">
-        <span class="analytics-bar-label">{{.Channel}}</span>
+        <span class="analytics-bar-label">{{channelLabel .Channel}}</span>
         <div class="analytics-bar-track" role="presentation">
           <div class="analytics-bar-fill {{.Tone.Class}}"
                style="width:{{.Pct}}%"

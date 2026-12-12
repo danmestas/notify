@@ -20,7 +20,7 @@
       <span class="analytics-kpi-value">{{.MessagesDelivered}}</span>
       <span class="analytics-kpi-label">Messages Delivered</span>
     </li>
-    <li class="analytics-kpi-card tile-tone-danger">
+    <li class="analytics-kpi-card {{if gt .FailedDeliveries 0}}tile-tone-danger{{else}}tile-tone-default{{end}}">
       <span class="analytics-kpi-value">{{.FailedDeliveries}}</span>
       <span class="analytics-kpi-label">Failed Deliveries</span>
     </li>
