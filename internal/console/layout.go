@@ -181,6 +181,7 @@ func staticFuncMap() template.FuncMap {
 		// The stored values are stable identifiers; the wording is presentation.
 		"skipReasonLabel": skipReasonLabel,
 		"channelLabel":    channelLabel,
+		"formatTimestamp": formatTimestamp,
 		"jsEscape":        jsEscapeStringLiteral,
 		"json":            jsonLiteral,
 		// not negates a boolean; used in templates that cannot use "if not x"

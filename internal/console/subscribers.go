@@ -226,7 +226,9 @@ func (c *Console) buildSubscribersListView(r *http.Request) (subscribersListView
 		}
 		if filterName != "" {
 			full := strings.ToLower(s.FirstName + " " + s.LastName)
-			if !strings.Contains(full, filterName) {
+			subID := strings.ToLower(s.SubscriberID)
+			email := strings.ToLower(s.Email)
+			if !strings.Contains(full, filterName) && !strings.Contains(subID, filterName) && !strings.Contains(email, filterName) {
 				continue
 			}
 		}

@@ -9,10 +9,10 @@
   {{template "page-header" $page.Header}}
 
   <div class="console-filter-bar">
-    {{/* Name/ID search */}}
+    {{/* Name / subscriber ID / email search */}}
     <input type="text" class="console-input"
-           placeholder="Search by name…"
-           aria-label="Search subscribers by name"
+           placeholder="Search by name, ID, or email…"
+           aria-label="Search subscribers by name, ID, or email"
            data-bind="subscribersName"
            data-on:input__debounce.300ms="@get('{{base}}/console/api/fragments/subscribers-list')">
     <input type="search" class="console-input"

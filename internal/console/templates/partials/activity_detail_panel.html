@@ -89,7 +89,7 @@
       </dd>
 
       <dt>Created</dt>
-      <dd><time datetime="{{$n.CreatedAt}}">{{$n.CreatedAt}}</time></dd>
+      <dd><time datetime="{{$n.CreatedAt}}" title="{{$n.CreatedAt}}">{{formatTimestamp $n.CreatedAt}}</time></dd>
     </dl>
 
     {{if .PayloadText}}
@@ -106,9 +106,9 @@
         {{range $idx, $m := .Messages}}
         <li class="activity-detail-message activity-timeline-item">
           <div class="activity-detail-message-header">
-            <span class="activity-channel-badge activity-channel-badge--{{$m.Channel}}">{{$m.Channel}}</span>
+            <span class="activity-channel-badge activity-channel-badge--{{$m.Channel}}">{{channelLabel $m.Channel}}</span>
             <span class="activity-status-chip activity-status-chip--{{$m.Status}}">{{$m.Status}}</span>
-            {{if $m.CreatedAt}}<span class="activity-timeline-time">{{$m.CreatedAt}}</span>{{end}}
+            {{if $m.CreatedAt}}<span class="activity-timeline-time" title="{{$m.CreatedAt}}">{{formatTimestamp $m.CreatedAt}}</span>{{end}}
           </div>
           {{if $m.Subject}}
           <p class="activity-detail-message-subject">{{$m.Subject}}</p>

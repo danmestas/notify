@@ -919,11 +919,10 @@ func TestFragment_ActivityDetail_PayloadRendersAsJSONText(t *testing.T) {
 	}
 	body := rr.Body.String()
 
-	// The payload must appear as JSON text, not as a decimal byte-slice
-	// ("[123 34 …]"). html/template HTML-escapes double-quotes as &#34; in
-	// text context, so the rendered form of {"hello":"world"} is
-	// {&#34;hello&#34;:&#34;world&#34;}.
-	if !strings.Contains(body, "{&#34;hello&#34;:&#34;world&#34;}") {
+	// The payload must appear as formatted JSON text, not as a decimal
+	// byte-slice ("[123 34 …]"). html/template HTML-escapes double-quotes as
+	// &#34; in text context.
+	if !strings.Contains(body, "&#34;hello&#34;: &#34;world&#34;") {
 		t.Errorf("detail panel missing JSON payload (expected HTML-escaped JSON text); body snippet:\n%s",
 			body[:min(600, len(body))])
 	}

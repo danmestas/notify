@@ -150,7 +150,7 @@ func TestA11y_SearchInputs_HaveAccessibleNames(t *testing.T) {
 		{"/console/agents", `aria-label="Search agents by identifier or name"`},
 		{"/console/variables", `aria-label="Filter variables by key"`},
 		{"/console/contexts", `aria-label="Filter contexts by type"`},
-		{"/console/subscribers", `aria-label="Search subscribers by name"`},
+		{"/console/subscribers", `aria-label="Search subscribers by name, ID, or email"`},
 		{"/console/subscribers", `aria-label="Search subscribers by email"`},
 	}
 	for _, c := range cases {

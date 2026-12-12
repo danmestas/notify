@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -642,6 +643,33 @@ func (c *Console) serveFragmentActivityDetail(w http.ResponseWriter, r *http.Req
 	c.patchHTML(w, r, html)
 }
 
+// prettyJSONPayload formats raw JSON with 2-space indentation for the
+// activity detail payload block, falling back to raw text if invalid.
+func prettyJSONPayload(raw []byte) string {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" {
+		return ""
+	}
+	var tmp any
+	if err := json.Unmarshal([]byte(trimmed), &tmp); err == nil {
+		if b, err := json.MarshalIndent(tmp, "", "  "); err == nil {
+			return string(b)
+		}
+	}
+	return trimmed
+}
+
+// formatTimestamp formats an RFC3339 timestamp into a readable UTC string
+// ("Nov 25, 2026 · 18:57:48 UTC"), falling back to the raw string.
+func formatTimestamp(raw string) string {
+	for _, layout := range []string{time.RFC3339Nano, time.RFC3339} {
+		if t, err := time.Parse(layout, raw); err == nil {
+			return t.UTC().Format("Jan 2, 2006 · 15:04:05 UTC")
+		}
+	}
+	return raw
+}
+
 // loadActivityDetailView builds an activityDetailView for notifID, returning
 // Empty:true when notifID is blank or not found in scope.
 func (c *Console) loadActivityDetailView(r *http.Request, scope domain.Scope, notifID string) activityDetailView {
@@ -675,7 +703,7 @@ func (c *Console) loadActivityDetailView(r *http.Request, scope domain.Scope, no
 		WorkflowName:  wfName,
 		WorkflowURL:   wfURL,
 		SubscriberURL: subURL,
-		PayloadText:   string(n.Payload),
+		PayloadText:   prettyJSONPayload(n.Payload),
 		Messages:      msgs,
 		RunURL:        c.runURL(n.RunID),
 		CSRF:          s.CSRF,

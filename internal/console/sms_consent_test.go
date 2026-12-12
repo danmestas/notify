@@ -68,7 +68,7 @@ func TestSMSConsent_CardWordsAreJargonFree(t *testing.T) {
 		if i < 0 {
 			t.Fatalf("%s: card not found", path)
 		}
-		j := strings.Index(body[i:], `integration-toolbar`)
+		j := strings.Index(body[i:], `</details>`)
 		if j < 0 {
 			t.Fatalf("%s: card end not found", path)
 		}

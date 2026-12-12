@@ -12,6 +12,7 @@
 */}}
 {{define "activity-row"}}
 <tr class="activity-row" id="activity-row-{{.ID}}" data-id="{{.ID}}"
+    data-class:is-selected="$selectedNotificationId === '{{.ID}}'"
     data-on:click="$selectedNotificationId = '{{.ID}}'; @get('{{base}}/console/api/fragments/activity-detail?notification_id={{.ID}}')">
   <td class="activity-col-status">
     <span class="activity-status-chip activity-status-chip--{{.Status}} tile-tone-{{.StatusTone}}"
@@ -36,7 +37,7 @@
   </td>
   <td class="activity-col-channel">
     {{if .Channel}}
-    <span class="activity-channel-badge activity-channel-badge--{{.Channel}}">{{.Channel}}</span>
+    <span class="activity-channel-badge activity-channel-badge--{{.Channel}}">{{channelLabel .Channel}}</span>
     {{else}}
     <span class="activity-channel-badge activity-channel-badge--unknown">—</span>
     {{end}}
