@@ -2,6 +2,7 @@ package console
 
 import (
 	"context"
+	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
@@ -187,6 +188,62 @@ func TestConsoleDX_LiveControlsAndZeroErrorStates(t *testing.T) {
 	for _, want := range []string{`In-app`, `SMS`} {
 		if !strings.Contains(anBody, want) {
 			t.Errorf("analytics missing humanized channel label %q", want)
+		}
+	}
+}
+
+func TestConsoleDX_Wave2StudioActivityAndSubscribers(t *testing.T) {
+	// 1. payloadExampleFromSteps extracts sorted {{payload.*}} keys.
+	ex := payloadExampleFromSteps([]byte(`[{"controlValues":{"subject":"Hi {{payload.firstName}}","body":"Order {{payload.orderNumber}} for {{payload.bike}}"}}]`))
+	for _, want := range []string{`"bike": ""`, `"firstName": ""`, `"orderNumber": ""`} {
+		if !strings.Contains(ex, want) {
+			t.Errorf("payloadExampleFromSteps missing %q; got:\n%s", want, ex)
+		}
+	}
+
+	// 2. formatTimestamp produces human-readable UTC.
+	if got := formatTimestamp("2026-11-25T18:57:48.132110000Z"); got != "Nov 25, 2026 · 18:57:48 UTC" {
+		t.Errorf("formatTimestamp = %q, want %q", got, "Nov 25, 2026 · 18:57:48 UTC")
+	}
+
+	tc := newTestConsole(t)
+	cookie, _ := tc.login(t)
+	ctx := context.Background()
+
+	// 3. Subscriber search box matches external subscriberId.
+	tc.seedSubscriber(t, audience.SubscriberInput{
+		SubscriberID: "studs-customer-xyz999",
+		FirstName:    "Alex",
+		Email:        "alex@example.test",
+	})
+	subRR := tc.get(t, "/console/api/fragments/subscribers-list?subscribersName=xyz999", cookie)
+	if subRR.Code != http.StatusOK {
+		t.Fatalf("subscribers-list = %d", subRR.Code)
+	}
+	if !strings.Contains(subRR.Body.String(), "studs-customer-xyz999") {
+		t.Errorf("subscribersName search did not match external subscriberId; body:\n%s", subRR.Body.String())
+	}
+
+	// 4. Workflow Test page pre-populates payload from step template vars and subscriber datalist.
+	if _, err := tc.deps.Authoring.Create(ctx, tc.scope, authoring.WorkflowInput{
+		Name:              "Order Ready",
+		TriggerIdentifier: "order-ready",
+		Steps: []domain.Step{{
+			StepID:        "s1",
+			Type:          "in_app",
+			ControlValues: json.RawMessage(`{"subject":"Hi {{payload.firstName}}","body":"Bike {{payload.bike}} ready"}`),
+		}},
+	}); err != nil {
+		t.Fatalf("create workflow: %v", err)
+	}
+	testRR := tc.get(t, "/console/workflows/order-ready/test", cookie)
+	if testRR.Code != http.StatusOK {
+		t.Fatalf("GET workflow test = %d", testRR.Code)
+	}
+	testBody := testRR.Body.String()
+	for _, want := range []string{`list="wf-test-subscribers"`, `studs-customer-xyz999`, `&#34;bike&#34;: &#34;&#34;`, `&#34;firstName&#34;: &#34;&#34;`} {
+		if !strings.Contains(testBody, want) {
+			t.Errorf("workflow test page missing %q", want)
 		}
 	}
 }

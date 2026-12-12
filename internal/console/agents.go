@@ -288,13 +288,13 @@ func (c *Console) serveAgentNew(w http.ResponseWriter, r *http.Request) {
 func emptyAgentsState(readOnly, filtered bool) *emptyState {
 	if filtered {
 		return &emptyState{
-			Icon:        "🤖",
+			Icon:        "message-circle",
 			Title:       "No agents found",
 			Description: "Try adjusting the search filter.",
 		}
 	}
 	es := &emptyState{
-		Icon:        "🤖",
+		Icon:        "message-circle",
 		Title:       "No agents yet",
 		Description: "Create an agent to start building conversational experiences.",
 		ReadOnly:    readOnly,

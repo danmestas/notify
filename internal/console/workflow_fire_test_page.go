@@ -6,6 +6,8 @@ import (
 	"html/template"
 	"net/http"
 	"net/url"
+	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/go-chi/chi/v5"
@@ -13,6 +15,44 @@ import (
 	"github.com/danmestas/notify/internal/domain"
 	"github.com/danmestas/notify/internal/trigger"
 )
+
+var payloadVarRE = regexp.MustCompile(`\{\{\s*payload\.([A-Za-z_][A-Za-z0-9_]*)\b`)
+
+// payloadExampleFromSteps extracts top-level {{payload.<key>}} placeholders
+// referenced in a workflow's serialized steps JSON so the Test page pre-fills
+// a usable JSON skeleton even when no JSON Schema is attached.
+func payloadExampleFromSteps(rawSteps []byte) string {
+	matches := payloadVarRE.FindAllStringSubmatch(string(rawSteps), -1)
+	if len(matches) == 0 {
+		return ""
+	}
+	seen := make(map[string]struct{}, len(matches))
+	keys := make([]string, 0, len(matches))
+	for _, m := range matches {
+		if len(m) < 2 {
+			continue
+		}
+		if _, ok := seen[m[1]]; !ok {
+			seen[m[1]] = struct{}{}
+			keys = append(keys, m[1])
+		}
+	}
+	sort.Strings(keys)
+	obj := make(map[string]string, len(keys))
+	for _, k := range keys {
+		obj[k] = ""
+	}
+	b, err := json.MarshalIndent(obj, "", "  ")
+	if err != nil {
+		return ""
+	}
+	return string(b)
+}
+
+type subscriberSuggestion struct {
+	ID    string
+	Label string
+}
 
 // workflow_fire_test_page.go renders the workflow fire-test page (W2-A5):
 //
@@ -31,8 +71,11 @@ type workflowTestView struct {
 	// StepCount is the number of steps; when >1 the #17 banner is shown.
 	StepCount int
 	// PayloadExample is a pre-filled JSON example derived from the payload
-	// schema (or "{}" when absent). Pre-populates the textarea.
+	// schema or step template variables (or "{}" when absent).
 	PayloadExample string
+	// Subscribers holds recent subscribers for datalist autocomplete on the
+	// Subscriber ID input.
+	Subscribers []subscriberSuggestion
 	// FormError is an inline error surfaced after a bad POST (e.g. invalid
 	// JSON payload).
 	FormError string
@@ -97,6 +140,31 @@ func (c *Console) serveWorkflowTestPage(w http.ResponseWriter, r *http.Request) 
 	payloadExample := "{}"
 	if ex := payloadExampleFromSchema(wf.PayloadSchema); ex != "" {
 		payloadExample = ex
+	} else if ex := payloadExampleFromSteps(wf.Steps); ex != "" {
+		payloadExample = ex
+	}
+
+	var suggestions []subscriberSuggestion
+	if c.deps.Audience != nil {
+		if page, sErr := c.deps.Audience.ListSubscribers(r.Context(), scope, "", 25); sErr == nil {
+			for _, sub := range page.Items {
+				if sub.SubscriberID == "" {
+					continue
+				}
+				label := strings.TrimSpace(sub.FirstName + " " + sub.LastName)
+				if sub.Email != "" {
+					if label != "" {
+						label += " (" + sub.Email + ")"
+					} else {
+						label = sub.Email
+					}
+				}
+				suggestions = append(suggestions, subscriberSuggestion{
+					ID:    sub.SubscriberID,
+					Label: label,
+				})
+			}
+		}
 	}
 
 	s, _ := sessionFromContext(r.Context())
@@ -115,6 +183,7 @@ func (c *Console) serveWorkflowTestPage(w http.ResponseWriter, r *http.Request) 
 		Active:            wf.Active,
 		StepCount:         len(steps),
 		PayloadExample:    payloadExample,
+		Subscribers:       suggestions,
 		FormError:         r.URL.Query().Get("error"),
 		TransactionID:     r.URL.Query().Get("txid"),
 		InactiveBlocked:   !wf.Active,

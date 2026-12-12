@@ -2,11 +2,6 @@
 <section class="console-section" data-signals="{{$page.Signals}}">
   {{template "page-header" $page.Header}}
 
-  <div class="console-action-row">
-    <a class="btn btn-outline" href="{{base}}/console/workflows/{{$page.TriggerIdentifier}}">{{ uiIcon "arrow-left" }} Editor</a>
-    <a class="btn btn-outline" href="{{base}}/console/workflows/{{$page.TriggerIdentifier}}/activity">Activity</a>
-  </div>
-
   {{/* Tab bar — consistent with subscriber / topic detail tab pattern */}}
   <nav class="console-tab-bar" aria-label="Workflow tabs">
     <a href="{{base}}/console/workflows/{{$page.TriggerIdentifier}}"
@@ -74,10 +69,18 @@
         <label class="form-label" for="wf-test-subscriber">Subscriber ID</label>
         <input class="console-input" type="text" id="wf-test-subscriber"
                name="subscriber_id" required
+               {{if $page.Subscribers}}list="wf-test-subscribers"{{end}}
                placeholder="e.g. user-123"
                autocomplete="off"
                {{if $page.InactiveBlocked}}disabled{{end}}>
-        <p class="form-hint">The subscriber will be upserted if they do not already exist.</p>
+        {{if $page.Subscribers}}
+        <datalist id="wf-test-subscribers">
+          {{range $page.Subscribers}}
+          <option value="{{.ID}}">{{if .Label}}{{.Label}}{{else}}{{.ID}}{{end}}</option>
+          {{end}}
+        </datalist>
+        {{end}}
+        <p class="form-hint">Pick an existing subscriber or enter a new ID (will be upserted automatically).</p>
       </div>
 
       <div class="form-row">
