@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -17,6 +18,11 @@ import (
 	"github.com/danmestas/notify/internal/store"
 )
 
+// defaultS3PartsTTL bounds how often an S3/R2-backed LakeRepo re-lists the
+// bucket for newly committed Parquet parts. Local-directory lakes default to 0
+// so tests and local dev observe newly flushed parts on the very next query.
+const defaultS3PartsTTL = 15 * time.Second
+
 // LakeRepo is a store.AnalyticsRepo whose queries read notify's analytics
 // lake (#119): DuckDB over the live parts of notify/stream_notify_analytics,
 // with each row's fields taken from its JSON payload. Lode fills the table
@@ -24,16 +30,24 @@ import (
 // rows from before. Insert goes to the wrapped repo, because the lake is
 // written by Lode, not by notify's projector.
 //
-// Before each query it lists the live parts and redefines an
-// analytics_deliveries view over them with the SQLite table's columns, then
-// runs the same shared store.Query* SQL as the SQLite and DuckDB repos, so
-// the three answer alike. An event id seen twice (an event in both the import
-// and the live stream, or two overlapping parts) counts once.
+// Before querying, it ensures an in-memory analytics_deliveries table is
+// materialized from the live parts with the SQLite table's columns, then runs
+// the same shared store.Query* SQL as the SQLite and DuckDB repos, so the
+// three answer alike. Because committed Parquet parts are immutable, the table
+// is only rebuilt when the live parts list changes (and S3/R2 listings are
+// cached briefly by partsTTL). An event id seen twice (an event in both the
+// import and the live stream, or two overlapping parts) counts once.
 type LakeRepo struct {
-	writes store.AnalyticsRepo
-	cfg    analyticslake.Config
-	db     *sql.DB
-	mu     sync.Mutex // one view definition at a time: refresh and query together
+	writes     store.AnalyticsRepo
+	cfg        analyticslake.Config
+	db         *sql.DB
+	mu         sync.Mutex // serializes table refresh and query on the single DuckDB conn
+	partsTTL   time.Duration
+	lastListed time.Time
+	lastParts  []string
+	loaded     bool
+	rebuilds   int // count of table materializations; inspected in tests
+	now        func() time.Time
 }
 
 // OpenLake opens an in-memory DuckDB over the lake cfg names. An R2 lake loads
@@ -47,15 +61,23 @@ func OpenLake(ctx context.Context, cfg analyticslake.Config, writes store.Analyt
 	if err != nil {
 		return nil, fmt.Errorf("analyticsduck: open duckdb: %w", err)
 	}
-	// One connection holds the secret and the view.
+	// One connection holds the secret and the materialized table.
 	db.SetMaxOpenConns(1)
+	var partsTTL time.Duration
 	if cfg.IsS3() {
 		if err := s3Secret(ctx, db, cfg); err != nil {
 			_ = db.Close()
 			return nil, err
 		}
+		partsTTL = defaultS3PartsTTL
 	}
-	repo := &LakeRepo{writes: writes, cfg: cfg, db: db}
+	repo := &LakeRepo{
+		writes:   writes,
+		cfg:      cfg,
+		db:       db,
+		partsTTL: partsTTL,
+		now:      time.Now,
+	}
 	repo.mu.Lock()
 	defer repo.mu.Unlock()
 	if err := repo.refresh(ctx); err != nil {
@@ -90,8 +112,8 @@ func s3Secret(ctx context.Context, db *sql.DB, cfg analyticslake.Config) error {
 
 func quote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 
-// emptyView has the view's columns and no rows, for a lake with no parts.
-const emptyView = `CREATE OR REPLACE VIEW analytics_deliveries AS
+// emptyTable has the table's columns and no rows, for a lake with no parts.
+const emptyTable = `CREATE OR REPLACE TABLE analytics_deliveries AS
 	SELECT NULL::VARCHAR AS org_id, NULL::VARCHAR AS environment_id,
 	       NULL::VARCHAR AS channel, NULL::VARCHAR AS status,
 	       NULL::VARCHAR AS subscriber_id, NULL::VARCHAR AS workflow_id,
@@ -99,13 +121,13 @@ const emptyView = `CREATE OR REPLACE VIEW analytics_deliveries AS
 	       NULL::VARCHAR AS created_at
 	WHERE false`
 
-// lakeView maps each payload's v1 fields to the SQLite columns, keeping one
-// row per event_id. created_at is the payload's createdAt, the message's
+// lakeTable materializes each payload's v1 fields to the SQLite columns, keeping
+// one row per event_id. created_at is the payload's createdAt, the message's
 // creation time, as in SQLite: day grouping and the since filter must never
 // use dt, event_time or at, because imported rows partition by createdAt and
 // live rows by publish time, so those would shift days at the import boundary.
 // hive_partitioning is off so dt is not even a column here.
-const lakeView = `CREATE OR REPLACE VIEW analytics_deliveries AS
+const lakeTable = `CREATE OR REPLACE TABLE analytics_deliveries AS
 	SELECT json_extract_string(body, '$.orgId')         AS org_id,
 	       json_extract_string(body, '$.envId')         AS environment_id,
 	       json_extract_string(body, '$.channel')       AS channel,
@@ -121,23 +143,38 @@ const lakeView = `CREATE OR REPLACE VIEW analytics_deliveries AS
 	  QUALIFY row_number() OVER (PARTITION BY event_id ORDER BY event_time, stream_seq) = 1
 	)`
 
-// refresh redefines the view over the lake's live parts. Callers hold mu.
+// refresh ensures analytics_deliveries reflects the lake's live parts. Callers
+// hold mu. Within partsTTL of the last listing, it returns immediately; when
+// re-listed, it skips rebuilding the in-memory table if the immutable part set
+// is unchanged.
 func (r *LakeRepo) refresh(ctx context.Context) error {
+	now := r.now()
+	if r.loaded && r.partsTTL > 0 && now.Sub(r.lastListed) < r.partsTTL {
+		return nil
+	}
 	parts, err := r.cfg.LiveParts(ctx)
 	if err != nil {
 		return fmt.Errorf("analyticsduck: list lake parts: %w", err)
 	}
-	stmt := emptyView
+	slices.Sort(parts)
+	r.lastListed = now
+	if r.loaded && slices.Equal(parts, r.lastParts) {
+		return nil
+	}
+	stmt := emptyTable
 	if len(parts) > 0 {
 		quoted := make([]string, len(parts))
 		for i, part := range parts {
 			quoted[i] = quote(part)
 		}
-		stmt = fmt.Sprintf(lakeView, strings.Join(quoted, ", "))
+		stmt = fmt.Sprintf(lakeTable, strings.Join(quoted, ", "))
 	}
 	if _, err := r.db.ExecContext(ctx, stmt); err != nil {
-		return fmt.Errorf("analyticsduck: lake view: %w", err)
+		return fmt.Errorf("analyticsduck: lake table: %w", err)
 	}
+	r.lastParts = parts
+	r.loaded = true
+	r.rebuilds++
 	return nil
 }
 

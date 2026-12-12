@@ -164,26 +164,18 @@ func statusTone(status string) tileTone {
 	return toneInfo
 }
 
-// buildKPIView assembles the KPI fragment data for scope, filtered to
-// channel when non-empty.
-func (c *Console) buildKPIView(ctx context.Context, scope domain.Scope, channel string) (kpiView, error) {
-	if ctx == nil {
-		panic("buildKPIView: ctx is nil")
-	}
-	byChannel, err := c.deps.Analytics.DeliveriesByChannel(ctx, scope, store.AnalyticsFilter{})
-	if err != nil {
-		return kpiView{}, fmt.Errorf("deliveries by channel: %w", err)
-	}
+// kpiViewFromSeries derives the #dashboard-kpis summary strip directly from
+// an already-fetched DeliveriesOverTime series and workflow count so the full
+// dashboard load avoids issuing two extra analytics queries.
+func kpiViewFromSeries(series []domain.DeliveryDayCount, workflowCount int, channel string, now time.Time) kpiView {
 	byStatus := make(map[string]int)
 	total := 0
-	for ch, statuses := range byChannel {
-		if channel != "" && ch != channel {
+	for _, row := range series {
+		if channel != "" && row.Channel != channel {
 			continue
 		}
-		for status, n := range statuses {
-			byStatus[status] += n
-			total += n
-		}
+		byStatus[row.Status] += row.Count
+		total += row.Count
 	}
 	tiles := make([]tile, 0, len(byStatus)+1)
 	tiles = append(tiles, tile{Label: "deliveries", Count: total, Tone: toneDefault})
@@ -195,23 +187,29 @@ func (c *Console) buildKPIView(ctx context.Context, scope domain.Scope, channel 
 	for _, status := range statuses {
 		tiles = append(tiles, tile{Label: status, Count: byStatus[status], Tone: statusTone(status)})
 	}
-
-	workflows, err := c.deps.Authoring.List(ctx, scope)
-	if err != nil {
-		return kpiView{}, fmt.Errorf("list workflows: %w", err)
+	return kpiView{
+		Channel:       channel,
+		Tiles:         tiles,
+		WorkflowCount: workflowCount,
+		Spark:         buildSparkline(series, channel, now),
 	}
+}
 
+// buildKPIView assembles the KPI fragment data for scope, filtered to
+// channel when non-empty.
+func (c *Console) buildKPIView(ctx context.Context, scope domain.Scope, channel string) (kpiView, error) {
+	if ctx == nil {
+		panic("buildKPIView: ctx is nil")
+	}
 	series, err := c.deps.Analytics.DeliveriesOverTime(ctx, scope, store.AnalyticsFilter{})
 	if err != nil {
 		return kpiView{}, fmt.Errorf("deliveries over time: %w", err)
 	}
-
-	return kpiView{
-		Channel:       channel,
-		Tiles:         tiles,
-		WorkflowCount: len(workflows),
-		Spark:         buildSparkline(series, channel, time.Now().UTC()),
-	}, nil
+	workflows, err := c.deps.Authoring.List(ctx, scope)
+	if err != nil {
+		return kpiView{}, fmt.Errorf("list workflows: %w", err)
+	}
+	return kpiViewFromSeries(series, len(workflows), channel, time.Now().UTC()), nil
 }
 
 // buildSparkline folds the per-(day, channel, status) series into one
@@ -412,6 +410,7 @@ func (c *Console) buildDashboardViewForRange(ctx context.Context, scope domain.S
 		},
 		Chart:    chart,
 		Activity: recent.Rows,
+		KPIs:     kpiViewFromSeries(series, wfCard.Total, "", now),
 	}, nil
 }
 
@@ -518,14 +517,6 @@ func (c *Console) serveDashboard(w http.ResponseWriter, r *http.Request) {
 		c.deps.Logger.Error("console: build dashboard", "err", err)
 		c.serveError(w, r)
 		return
-	}
-	// KPIs powers the channel-filter fragment (#dashboard-kpis) the chart
-	// pills still drive; build it best-effort so a fragment-query failure
-	// never blocks the page.
-	if kpis, kErr := c.buildKPIView(r.Context(), scope, ""); kErr == nil {
-		view.KPIs = kpis
-	} else {
-		c.deps.Logger.Warn("console: dashboard kpis", "err", kErr)
 	}
 	header := pageHeader{
 		Title:    "Dashboard",

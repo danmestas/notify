@@ -9,6 +9,7 @@
 {{define "dashboard-kpis"}}
 <div id="dashboard-kpis" class="dashboard-kpis-strip" data-channel="{{.Channel}}"
      aria-label="Deliveries by status{{if .Channel}} ({{.Channel}}){{end}}">
+  <span class="kpi-strip-scope">All time</span>
   {{range .Tiles}}
   <span class="kpi-stat {{.Tone.Class}}" data-tone="{{.Tone}}">
     <span class="page-header-tile-count">{{.Count}}</span>

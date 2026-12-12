@@ -36,22 +36,32 @@
                 aria-pressed="false" aria-controls="api_key"
                 aria-label="Show API key">Show</button>
       </div>
-      <button type="submit" class="btn btn-primary">Sign in</button>
+      <button type="submit" id="login_submit" class="btn btn-primary">Sign in</button>
     </form>
     <script>
-      // Show/hide toggle for the API-key field. aria-pressed reflects the
-      // reveal state so assistive tech announces it (not a color-only cue).
+      // Show/hide toggle for the API-key field and immediate submit feedback
+      // so the operator sees sign-in progress while the dashboard loads.
       (function () {
         var btn = document.getElementById("api_key_toggle");
         var input = document.getElementById("api_key");
-        if (!btn || !input) return;
-        btn.addEventListener("click", function () {
-          var show = input.type === "password";
-          input.type = show ? "text" : "password";
-          btn.setAttribute("aria-pressed", show ? "true" : "false");
-          btn.setAttribute("aria-label", show ? "Hide API key" : "Show API key");
-          btn.textContent = show ? "Hide" : "Show";
-        });
+        if (btn && input) {
+          btn.addEventListener("click", function () {
+            var show = input.type === "password";
+            input.type = show ? "text" : "password";
+            btn.setAttribute("aria-pressed", show ? "true" : "false");
+            btn.setAttribute("aria-label", show ? "Hide API key" : "Show API key");
+            btn.textContent = show ? "Hide" : "Show";
+          });
+        }
+        var submitBtn = document.getElementById("login_submit");
+        var form = submitBtn && submitBtn.form;
+        if (form && submitBtn) {
+          form.addEventListener("submit", function () {
+            submitBtn.disabled = true;
+            submitBtn.setAttribute("aria-busy", "true");
+            submitBtn.textContent = "Signing in…";
+          });
+        }
       })();
     </script>
     <p class="console-login-hint">

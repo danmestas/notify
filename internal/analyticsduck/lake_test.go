@@ -215,3 +215,92 @@ func TestLakeRepo_EmptyLake(t *testing.T) {
 		t.Fatalf("insert did not reach the wrapped repo: %v %v", inSQLite, err)
 	}
 }
+
+// TestLakeRepo_SkipsRebuildWhenPartsUnchangedAndRebuildsOnNewPart verifies the
+// in-memory materialization cache: repeated queries over an unchanged lake
+// rebuild the table only once (at OpenLake), while a newly committed part
+// triggers a single rebuild and becomes immediately visible.
+func TestLakeRepo_SkipsRebuildWhenPartsUnchangedAndRebuildsOnNewPart(t *testing.T) {
+	ctx := context.Background()
+	st, err := store.Open(ctx, filepath.Join(t.TempDir(), "notify.db"))
+	if err != nil {
+		t.Fatalf("store.Open: %v", err)
+	}
+	defer func() { _ = st.Close() }()
+
+	root := t.TempDir()
+	scope := domain.Scope{OrgID: "o1", EnvID: "e1"}
+	writeLivePart(t, root, 1, "ev1:sent", eventbus.AnalyticsEvent{
+		V: eventbus.AnalyticsEventVersion, MessageID: "ev1", OrgID: scope.OrgID, EnvID: scope.EnvID,
+		WorkflowID: "wf1", RunID: "run1", SubscriberID: "sub1", Channel: "email", Status: "sent",
+		CreatedAt: "2026-11-05T10:00:00Z", At: "2026-11-05T10:00:00Z",
+	})
+
+	repo, err := OpenLake(ctx, analyticslake.Config{Dir: root}, st.Analytics())
+	if err != nil {
+		t.Fatalf("OpenLake: %v", err)
+	}
+	defer func() { _ = repo.Close() }()
+
+	if repo.rebuilds != 1 {
+		t.Fatalf("initial rebuilds = %d, want 1", repo.rebuilds)
+	}
+	for i := 0; i < 4; i++ {
+		got, err := repo.CountByChannelStatus(ctx, scope, store.AnalyticsFilter{})
+		if err != nil {
+			t.Fatalf("query %d: %v", i, err)
+		}
+		if got["email"]["sent"] != 1 {
+			t.Fatalf("query %d count = %v, want 1", i, got)
+		}
+	}
+	if repo.rebuilds != 1 {
+		t.Fatalf("rebuilds after unchanged queries = %d, want 1", repo.rebuilds)
+	}
+
+	// Flush a second part and confirm the next query detects the change and rebuilds once.
+	writeLivePart(t, root, 2, "ev2:sent", eventbus.AnalyticsEvent{
+		V: eventbus.AnalyticsEventVersion, MessageID: "ev2", OrgID: scope.OrgID, EnvID: scope.EnvID,
+		WorkflowID: "wf1", RunID: "run2", SubscriberID: "sub2", Channel: "sms", Status: "sent",
+		CreatedAt: "2026-11-05T11:00:00Z", At: "2026-11-05T11:00:00Z",
+	})
+	got, err := repo.CountByChannelStatus(ctx, scope, store.AnalyticsFilter{})
+	if err != nil {
+		t.Fatalf("query after new part: %v", err)
+	}
+	if got["email"]["sent"] != 1 || got["sms"]["sent"] != 1 {
+		t.Fatalf("counts after new part = %v, want email=1 sms=1", got)
+	}
+	if repo.rebuilds != 2 {
+		t.Fatalf("rebuilds after new part = %d, want 2", repo.rebuilds)
+	}
+
+	// Verify partsTTL gates re-listing until the clock advances past TTL.
+	now := time.Date(2026, 11, 5, 12, 0, 0, 0, time.UTC)
+	repo.now = func() time.Time { return now }
+	repo.partsTTL = 15 * time.Second
+	repo.lastListed = now
+	writeLivePart(t, root, 3, "ev3:sent", eventbus.AnalyticsEvent{
+		V: eventbus.AnalyticsEventVersion, MessageID: "ev3", OrgID: scope.OrgID, EnvID: scope.EnvID,
+		WorkflowID: "wf1", RunID: "run3", SubscriberID: "sub3", Channel: "push", Status: "sent",
+		CreatedAt: "2026-11-05T12:00:00Z", At: "2026-11-05T12:00:00Z",
+	})
+	// Within TTL: cached table served without re-listing.
+	now = now.Add(5 * time.Second)
+	got, err = repo.CountByChannelStatus(ctx, scope, store.AnalyticsFilter{})
+	if err != nil {
+		t.Fatalf("query within ttl: %v", err)
+	}
+	if got["push"]["sent"] != 0 || repo.rebuilds != 2 {
+		t.Fatalf("within ttl: got=%v rebuilds=%d, want push=0 rebuilds=2", got, repo.rebuilds)
+	}
+	// Past TTL: re-lists and picks up ev3.
+	now = now.Add(15 * time.Second)
+	got, err = repo.CountByChannelStatus(ctx, scope, store.AnalyticsFilter{})
+	if err != nil {
+		t.Fatalf("query past ttl: %v", err)
+	}
+	if got["push"]["sent"] != 1 || repo.rebuilds != 3 {
+		t.Fatalf("past ttl: got=%v rebuilds=%d, want push=1 rebuilds=3", got, repo.rebuilds)
+	}
+}

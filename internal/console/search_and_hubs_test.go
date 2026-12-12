@@ -8,6 +8,7 @@ import (
 
 	"github.com/danmestas/notify/internal/audience"
 	"github.com/danmestas/notify/internal/authoring"
+	"github.com/danmestas/notify/internal/domain"
 )
 
 func TestNav_EightHubConsolidationAndSubTabs(t *testing.T) {
@@ -117,5 +118,75 @@ func TestSearchFragment_MatchesWorkflowsSubscribersAndPages(t *testing.T) {
 	unauth := tc.get(t, "/console/api/fragments/search?q=invoice", nil)
 	if unauth.Code != http.StatusSeeOther {
 		t.Errorf("unauthenticated search = %d, want 303", unauth.Code)
+	}
+}
+
+func TestConsoleDX_LiveControlsAndZeroErrorStates(t *testing.T) {
+	tc := newTestConsole(t)
+	cookie, _ := tc.login(t)
+
+	// 1. Login page wires immediate submit feedback on #login_submit.
+	loginRR := tc.get(t, "/console/login", nil)
+	if loginRR.Code != http.StatusOK {
+		t.Fatalf("GET /console/login = %d", loginRR.Code)
+	}
+	loginBody := loginRR.Body.String()
+	for _, want := range []string{`id="login_submit"`, `Signing in…`, `aria-busy`} {
+		if !strings.Contains(loginBody, want) {
+			t.Errorf("login page missing %q", want)
+		}
+	}
+
+	// 2. Dashboard: single <h1>, env dropdown Escape + outside-click + Manage link,
+	//    no red danger card at 0 errors, and "All time" label on summary strip.
+	dashRR := tc.get(t, "/console/", cookie)
+	if dashRR.Code != http.StatusOK {
+		t.Fatalf("GET /console/ = %d", dashRR.Code)
+	}
+	dashBody := dashRR.Body.String()
+	if got := strings.Count(dashBody, "<h1"); got != 1 {
+		t.Errorf("dashboard <h1> count = %d, want 1", got)
+	}
+	if strings.Contains(dashBody, "kpi-card-danger") {
+		t.Errorf("dashboard rendered kpi-card-danger when errors == 0")
+	}
+	for _, want := range []string{
+		`data-on:click__outside="$envMenuOpen = false"`,
+		`data-on:keydown__window="evt.key === 'Escape' && ($envMenuOpen = false)"`,
+		`/console/settings/environments`,
+		`All time`,
+	} {
+		if !strings.Contains(dashBody, want) {
+			t.Errorf("dashboard missing %q", want)
+		}
+	}
+
+	// 3. Analytics: single <h1>, no red danger tile at 0 failed deliveries,
+	//    and humanized channel labels (In-app / SMS).
+	if err := tc.st.Analytics().Insert(t.Context(), tc.scope, domain.AnalyticsDelivery{
+		Channel: "in_app", Status: "sent",
+	}); err != nil {
+		t.Fatalf("insert in_app: %v", err)
+	}
+	if err := tc.st.Analytics().Insert(t.Context(), tc.scope, domain.AnalyticsDelivery{
+		Channel: "sms", Status: "sent",
+	}); err != nil {
+		t.Fatalf("insert sms: %v", err)
+	}
+	anRR := tc.get(t, "/console/analytics", cookie)
+	if anRR.Code != http.StatusOK {
+		t.Fatalf("GET /console/analytics = %d", anRR.Code)
+	}
+	anBody := anRR.Body.String()
+	if got := strings.Count(anBody, "<h1"); got != 1 {
+		t.Errorf("analytics <h1> count = %d, want 1", got)
+	}
+	if strings.Contains(anBody, `analytics-kpi-card tile-tone-danger`) {
+		t.Errorf("analytics rendered tile-tone-danger on Failed Deliveries when failed == 0")
+	}
+	for _, want := range []string{`In-app`, `SMS`} {
+		if !strings.Contains(anBody, want) {
+			t.Errorf("analytics missing humanized channel label %q", want)
+		}
 	}
 }
